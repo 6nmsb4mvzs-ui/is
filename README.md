@@ -1,83 +1,76 @@
-# Idle Slayer Cheat Engine v2.0
+# IS Mod Menu — Idle Slayer automation for macOS
 
-**Native macOS SwiftUI app** for Idle Slayer automation. Zero web UI bullshit, pure native window.
+A native macOS app (Swift, no Python, no browser). Press **M** while Idle Slayer is in front and a mod menu opens on top of the game. Every cheat can run alone or together with the others.
 
-![macOS 13+](https://img.shields.io/badge/macOS-13%2B-blue) ![Swift 5.7](https://img.shields.io/badge/Swift-5.7-orange) ![License MIT](https://img.shields.io/badge/License-MIT-green)
+## Install
 
-## Installation
+**Option A: double-click.** Download this repo (**Code › Download ZIP**), unzip it, and double-click **`Install.command`**.
+If macOS says it can't verify the developer, open **System Settings › Privacy & Security** and click **Open Anyway**. On macOS 14 and older you can also right-click the file and choose **Open**.
 
-### Method 1: Pre-built (Easiest)
-1. Download the latest release from GitHub
-2. Unzip → **Double-click `run.command`**
-3. Done! App launches in ~/Applications/
-
-### Method 2: Build from Source
+**Option B: one line in Terminal**
 ```bash
-git clone https://github.com/YOUR-USERNAME/is_engine_swift.git
-cd is_engine_swift
-./run.command
+curl -fsSL https://raw.githubusercontent.com/6nmsb4mvzs-ui/is/main/install.sh | bash
 ```
 
-The script handles everything:
-- ✅ Xcode Command Line Tools (auto-installs if needed)
-- ✅ Swift build in release mode
-- ✅ Python dependencies (PyAutoGUI, PIL, NumPy)
-- ✅ Creates ~/.idle_slayer_cheat/ config
-- ✅ Installs to ~/Applications/Idle Slayer Cheat.app
-- ✅ Launches automatically
+The installer:
+- installs Apple's Command Line Tools if they're missing (one-time)
+- builds the app
+- signs it with a key created on your Mac, so macOS permissions carry over to future updates
+- installs it to `/Applications` and launches it
+- quits and removes the old "Idle Slayer Cheat" prototype, including its Dock icon
 
-## Features
+On first launch, allow **Accessibility** (to send keys and clicks) and **Screen Recording** (to see the game). Then click **Relaunch app** in Settings.
 
-**18 Cheats** across 3 tiers:
+## Game setup
+- Windowed, 16:9 (1280×720 is the reference size; other 16:9 sizes are scaled)
+- English language, custom cursor off
+- Keybinds: Jump = **↑**, Boost = **→**
+- Settings: portal dialogue off, rounded bulk on, hide locked quest rewards on
+- To claim minions you need the **Leadership Master** ascension upgrade. To finish bonus stages 2 and 3 you need **Protect**.
 
-### Tier 1 (Core Automation)
-- AutoFarm Coins - Farm coins only
-- AutoFarm Slayer - Farm slayer points
-- Auto Temp Quests - Complete temp quests
-- Auto Normal Quests - Complete normal quests
-- Auto Event Quests - Complete event quests
-- Auto Ascend - Ascend at 25%
-- Auto Minions - Start minions
-- Auto Ads - Watch ads
+## Cheats
+| Group | Cheat | What it does |
+|---|---|---|
+| Farm | Autofarm Coins | Stays in the current dimension and goes for coins over enemies (jumps for airborne coins, dashes constantly) |
+| | Autofarm Slayer Points | Stays in the current dimension and goes for enemies over coins (shoots constantly, dashes constantly) |
+| Quests | Temporary / Normal / Event | Reads the quest list, claims rewards, then works on the cheapest open quest: farms coins or kills, switches dimension through the portal for "kill X" quests, and farms until a bonus stage or chest hunt shows up for those quests. Re-reads the list regularly, so new quests get picked up. |
+| Progress | Auto Ascend | Ascends when the Slayer Point gain reaches the threshold (25% by default; adjustable) |
+| | Auto Minions | Claims minions, then starts idle ones, most effective first. Ones you can't afford are skipped. |
+| | Auto Equipment | Buys the equipment with the best output for its cost |
+| | Auto Upgrades | Buys every affordable upgrade in the Upgrades tab, cheapest first. Skips Vertical Magnet unless you turn that off. |
+| | Auto Perm Craft | Crafts every permanent item you can afford |
+| | Auto Ads | Collects silver boxes and clicks AFK-money, x2 and free bonus popups |
+| Minigames | Auto Rage | Rages on Megahorde and Soul Bonus |
+| | Chest Hunt / Bonus Stage / Boss Fight / Ascending Heights | Solvers ported from the Windows script |
 
-### Tier 2 (Smart Upgrades)
-- Budget Upgrades - Cost-effective buys
-- All Upgrades - Buy everything
-- Auto Craft - Craft items automatically
+How it behaves:
+- Tasks that only press keys keep running while the menu is open or the game is in the background.
+- Tasks that click (menus, shop) pause while the menu covers the game or another app is in front.
+- Quest cheats may switch dimensions. Farm cheats never do.
+- For "kill X" quests it learns which dimension each enemy lives in by watching quest progress, and remembers it. Settings has a button to reset what it learned.
 
-### Tier 3 (Advanced Strategies)
-- Rage Automation - Megahorde trigger
-- Quest Router - Smart quest routing
-- Gear Craft AI - AI equipment crafting
-- Bonus Stages - Auto-run bonus stages
-- Chest Hunt AI - Minigame solver with smart ad watching
-- UA Planner - Ultra Ascension planning
-- Minigame Runner - Pattern detection runner
+## Updates
+Settings › Updates checks this repo's `VERSION` file. If a newer version exists, an **Update** button appears. It downloads the source, rebuilds it, replaces the app, quits the old copy and opens the new one.
 
-## Usage
+**Publishing an update:** push your changes, then raise the first line of `VERSION`. Any lines after it are shown in the app as release notes.
 
-1. **Toggle Cheats** - Click any cheat to enable/disable (green = ON)
-2. **Search** - Use the search bar to find specific cheats
-3. **Start/Stop** - Use START button to run selected cheats, STOP to halt
-4. **Status** - See live status (Running/Stopped) and active cheat count
+## Files
+```
+Install.command      double-click installer (runs install.sh)
+install.sh           build → icon → sign → install → clean old versions → launch
+VERSION              version + release notes read by the in-app updater
+Sources/ISMod/
+  App.swift          app lifecycle, floating panel, M hotkey wiring
+  MenuView.swift     SwiftUI menu (Cheats · Log · Settings)
+  Engine.swift       worker thread, scheduler, runner, safety guards
+  Game.swift         window finding, coordinate mapping, keyboard/mouse
+  Capture.swift      ScreenCaptureKit stream, pixel search, Vision OCR
+  Quests.swift       quest OCR, claiming, routing, portal, dimension learning
+  Progress.swift     ascend, minions, equipment, upgrades, crafting, ads, rage
+  Minigames.swift    chest hunt, bonus stages, boss, ascending heights
+  Store.swift        cheat list, settings, log
+  Support.swift      updater, hotkey, permissions, icon
+```
+Logs: `~/Library/Logs/ISMod.log` (or the Log tab). Builds happen on your Mac, and the repo contains no keys or secrets.
 
-## Architecture
-
-- **SwiftUI Frontend** - Native macOS app with real window (not a browser)
-- **Python Backend** - Existing pixel-based automation (PyAutoGUI, PIL, NumPy)
-- **State Persistence** - Saves cheat selections to `~/.idle_slayer_cheat/cheats.json`
-
-## Requirements
-
-- macOS 13+
-- Xcode Command Line Tools (auto-installed if missing)
-- Python 3
-- Idle Slayer (Steam/macOS version)
-
-## Personal Use Only
-
-This tool is for personal testing and educational purposes only. Do not distribute or share with the Idle Slayer community.
-
----
-
-Built with Swift 5.7 + SwiftUI. Python automation via PyAutoGUI.
+Based on [Idle_Slayer_Script](https://github.com/Devil4ngle/Idle_Slayer_Script) by Devil4ngle and Djahnz, which supplied the pixel coordinates and minigame timings. For personal use only.

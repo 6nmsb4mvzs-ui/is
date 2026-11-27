@@ -86,8 +86,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 final class MenuPanel: NSPanel {
-    init() {
-        super.init(contentRect: NSRect(x: 0, y: 0, width: 392, height: 580), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+    convenience init() {
+        self.init(contentRect: NSRect(x: 0, y: 0, width: 392, height: 580), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         isFloatingPanel = true
         level = .floating
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]

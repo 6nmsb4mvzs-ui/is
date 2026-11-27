@@ -185,7 +185,7 @@ extension Engine {
         guard !boxes.isEmpty else { return }
         let avoid = ["buy", "purchase", "$", "€", "£", "ascend", "spend", "reset", "quit", "no thanks", "cancel"]
         for w in ["x2", "2x", "double", "watch", "claim", "collect", "free", "receive"] {
-            guard let b = boxes.first(where: { $0.has(w) && !avoid.contains(where: $0.has) }) else { continue }
+            guard let b = boxes.first(where: { $0.has(w) && !avoid.contains(where: $0.has) && isButton(f, $0) }) else { continue }
             try click(b.mid)
             log.add("Ads: \(b.s)")
             if w == "watch" {   // real video ads (mobile build): wait for a way out
@@ -196,5 +196,16 @@ extension Engine {
             }
             return
         }
+    }
+
+    /// Text sits on a solid, saturated fill (a game button), not on the playfield or HUD.
+    func isButton(_ f: Frame, _ b: TextBox) -> Bool {
+        let r = b.r.insetBy(dx: -5, dy: -4)
+        let pts = [(r.minX, r.minY), (r.midX, r.minY), (r.maxX, r.minY), (r.minX, r.midY), (r.maxX, r.midY), (r.minX, r.maxY), (r.midX, r.maxY), (r.maxX, r.maxY)]
+        let cs = pts.map { f.rgb($0.0, $0.1) }
+        guard let c = cs.max(by: { a, b in cs.filter { Frame.near($0, a, 24) }.count < cs.filter { Frame.near($0, b, 24) }.count }) else { return false }
+        let same = cs.filter { Frame.near($0, c, 24) }.count
+        let ch = [Int(c >> 16 & 255), Int(c >> 8 & 255), Int(c & 255)]
+        return same >= 5 && ch.max()! - ch.min()! > 60
     }
 }

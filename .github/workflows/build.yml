@@ -19,3 +19,5 @@ jobs:
           codesign -dv --verbose=2 "$APP" 2>&1 | grep -E "Identifier|Authority|Signature"
           codesign -d -r- "$APP" 2>&1 | tail -1
           plutil -p "$APP/Contents/Info.plist" | grep -E "Version|Identifier"
+      - name: Compiler warnings
+        run: grep -E "warning:" ~/Library/Caches/ISMod/build.log | sort -u || echo "none"

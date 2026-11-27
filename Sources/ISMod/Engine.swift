@@ -32,6 +32,7 @@ final class Engine {
     var questRage = false
     var questIdle = false
     var explore: Explore?
+    private var last: [String: Date] = [:]
     private var task: CheatID?
     var due: [CheatID: Date] = [:]
     private var nextSlow = Date(), nextAds = Date(), nextJump = Date(), nextBoost = Date(), nextRage = Date()
@@ -43,7 +44,7 @@ final class Engine {
     }
 
     private func loop() {
-        var lastLocate = Date.distantPast
+        var lastLocate = Date.distantPast, perms = true
         while true {
             autoreleasepool {
                 let s = Store.shared.snapshot()
@@ -55,11 +56,14 @@ final class Engine {
                     lastLocate = Date()
                     let ok = game.locate(); log.game(ok)
                     if ok { cap.ensure(game) }
+                    perms = AXIsProcessTrusted()
                 }
+                guard perms else { log.set("Needs Accessibility permission (Settings tab)"); msleep(700); return }
                 guard game.found else { log.set("Waiting for Idle Slayer window…"); msleep(700); return }
                 guard cap.running, let f = cap.frame(game) else {
                     log.set(cap.error.map { "Capture: \($0)" } ?? "Starting capture…"); msleep(400); return
                 }
+                if s.on.isDisjoint(with: [.questTemp, .questNormal, .questEvent]) { forced = []; questMode = nil; questRage = false }
                 on = s.on.union(forced)
                 log.set(front.value ? "Running · \(s.on.count) active" : "Running (keys only — game in background)")
                 do { try tick(f) } catch { releaseKeys() }
@@ -68,33 +72,41 @@ final class Engine {
         }
     }
 
-    private func tick(_ f: Frame) throws {
+    /// True at most once per `secs` for a given key (stops stuck triggers from looping).
+    func every(_ key: String, _ secs: TimeInterval) -> Bool {
         let now = Date()
-        // Fast reactive checks (ported pixel triggers)
-        if on.contains(.ads), f.is(A(650, 36), 0xCA9700) { log.add("Silver box collected"); try click(A(644, 49)) }
-        if on.contains(.rage), f.is(A(385, 280), 0x140C1C) { try run(.rage) { try rageHorde() } }
-        if on.contains(.rage), f.find(A(625, 143), A(629, 214), 0xA86D0A) != nil { input.tap(.r) }
-        if questsOn, f.is(A(1130, 610), 0xCBCB4C) { try run(nil) { try claimQuests() } }
-        if on.contains(.minions), f.is(A(99, 113), 0xFFFF7A) { due[.minions] = .distantPast }
-        if on.contains(.chest), f.is(A(187, 296), 0xFFBB31), f.is(A(187, 303), 0xF68F37) { try run(.chest) { try chestHunt() } }
+        if let t = last[key], now.timeIntervalSince(t) < secs { return false }
+        last[key] = now; return true
+    }
 
-        if now >= nextSlow {
+    private func tick(_ f: Frame) throws {
+        let now = Date(), mouse = front.value && !menuOpen.value
+        // Fast reactive checks (ported pixel triggers); clicks only when the mouse is free
+        if on.contains(.rage), f.is(A(385, 280), 0x140C1C), every("horde", 8) { try run(.rage) { try rageHorde() } }
+        if on.contains(.rage), f.find(A(625, 143), A(629, 214), 0xA86D0A) != nil, every("soul", 1.5) { input.tap(.r) }
+        if mouse {
+            if on.contains(.ads), f.is(A(650, 36), 0xCA9700), every("box", 3) { log.add("Silver box collected"); try click(A(644, 49)) }
+            if questsOn, f.is(A(1130, 610), 0xCBCB4C), every("claim", 90) { try run(nil) { try claimQuests() } }
+            if on.contains(.minions), f.is(A(99, 113), 0xFFFF7A), every("minionPing", 180) { due[.minions] = .distantPast }
+            if on.contains(.chest), f.is(A(187, 296), 0xFFBB31), f.is(A(187, 303), 0xF68F37), every("chest", 15) { try run(.chest) { try chestHunt() } }
+        }
+        if mouse, now >= nextSlow {
             nextSlow = now + 5
             if f.is(A(680, 593), 0xAF0000) { try click(A(780, 600)) }
             if on.contains(.bonus), f.is(A(660, 254), 0xFFE737), f.is(A(638, 236), 0xFFBB31) { try run(.bonus) { try bonusStage() } }
-            if on.contains(.boss), f.is(A(639, 224), 0xFF878A), f.is(A(634, 224), 0xF263BD), f.is(A(644, 224), 0xFFF38F) {
+            if on.contains(.boss), f.is(A(639, 224), 0xFF878A), f.is(A(634, 224), 0xF263BD), f.is(A(644, 224), 0xFFF38F), every("boss", 30) {
                 try run(.boss) { if f.is(A(30, 690), 0x0B0303) { log.add("Knight boss: skipped (unsupported)") } else { try bossVictor() } }
             }
-            if on.contains(.heights), f.is(A(671, 213), 0xC2F4F9), f.find(A(640, 240), A(634, 640), 0xFFCC66) != nil { try run(.heights) { try heights() } }
+            if on.contains(.heights), f.is(A(671, 213), 0xC2F4F9), f.find(A(640, 240), A(634, 640), 0xFFCC66) != nil, every("heights", 30) { try run(.heights) { try heights() } }
         }
-        if on.contains(.ads), now >= nextAds, front.value, !menuOpen.value { nextAds = now + 6; try run(.ads) { try adsScan(f) } }
+        if on.contains(.ads), mouse, now >= nextAds { nextAds = now + 6; try run(.ads) { try adsScan(f) } }
 
         // One due UI task per tick, only while the mouse is free
-        if front.value && !menuOpen.value {
+        if mouse {
             let shop = TimeInterval(max(1, opt.shopMins) * 60)
             let jobs: [(CheatID, TimeInterval, () throws -> Void)] = [
-                (.minions, 600, minions), (.ascend, 240, ascend), (.gear, shop, gear),
-                (.upgrades, shop, upgrades), (.craft, 900, craft),
+                (.minions, 600, self.minions), (.ascend, 240, self.ascend), (.gear, shop, self.gear),
+                (.upgrades, shop, self.upgrades), (.craft, 900, self.craft),
             ]
             for (id, every, body) in jobs where on.contains(id) && now >= due[id, default: .distantPast] {
                 due[id] = now + every; try run(id, body); return
@@ -110,7 +122,9 @@ final class Engine {
 
     private func runner(_ f: Frame) {
         let c = on.contains(.farmCoins), s = on.contains(.farmSlayer)
-        guard let m = questsOn ? (questMode ?? (c && s ? .mixed : c ? .coins : s ? .slayer : .mixed)) : (c && s ? .mixed : c ? .coins : s ? .slayer : nil) else { return }
+        var mode: RunMode? = c && s ? .mixed : c ? .coins : s ? .slayer : nil
+        if questsOn { mode = questMode ?? mode ?? .mixed }
+        guard let m = mode else { return }
         let now = Date()
         if now >= nextBoost { input.tap(.right); nextBoost = now + 0.28 }          // dash whenever off cooldown
         let gap: TimeInterval = m == .slayer ? 0.15 : m == .mixed ? 0.4 : 1.0       // slayer: constant shooting

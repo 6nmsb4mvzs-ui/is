@@ -1,5 +1,6 @@
 import AppKit
 import ScreenCaptureKit
+import CoreMedia
 import VideoToolbox
 import Vision
 

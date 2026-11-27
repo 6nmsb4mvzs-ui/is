@@ -107,7 +107,7 @@ extension Engine {
                 else if s.contains("quests") { header = .questNormal }
                 continue
             }
-            guard groups(s, #"^(kill|slay|defeat|destroy|collect|earn|gain|get|complete|finish|win|open|use|activate|jump|boost|dash|reach|travel|find|beat|claim|buy|ascend|craft)\b"#) != nil else { continue }
+            guard groups(s, #"^[^a-z0-9]*(kill|slay|defeat|destroy|collect|earn|gain|get|complete|finish|win|open|use|activate|jump|boost|dash|reach|travel|find|beat|claim|buy|ascend|craft)\b"#) != nil else { continue }
             var have: Double?, need: Double?
             var ctx = s
             for j in (i + 1)..<min(i + 3, lines.count) where lines[j].y - l.y < 48 { ctx += " " + lines[j].s }
@@ -130,7 +130,7 @@ extension Engine {
         if t.contains("heights") { return .heights }
         if t.contains("coin") { return .coins }
         if t.contains("slayer point") || t.contains("soul") { return .slayer }
-        if let g = groups(t, #"^(kill|slay|defeat|destroy|beat)\s+[\d.,]+\s*[a-z]{0,2}\s+([a-z' -]+)"#) {
+        if let g = groups(t, #"^[^a-z0-9]*(kill|slay|defeat|destroy|beat)\s+[\d.,]+\s*[a-z]{0,2}\s+([a-z' -]+)"#) {
             var name = g[2].components(separatedBy: " in ").first!.trimmingCharacters(in: .whitespaces)
             if ["enemies", "enemy", "monsters", "monster", "mobs"].contains(name) { return .kills(nil) }
             if name.hasSuffix("ies") { name = String(name.dropLast(3)) + "y" } else if name.hasSuffix("es") && !name.hasSuffix("ees") { name = String(name.dropLast(2)) } else if name.hasSuffix("s") { name = String(name.dropLast()) }
@@ -223,7 +223,7 @@ extension Engine {
         try scrollTop(A(867, 300), probe: A(875, 250))
         for _ in 0..<30 {
             let f = try fresh()
-            if let b = f.text(R(430, 200, 900, 560)).first(where: { b in d.keys.contains(where: b.has) }) { try click(b.mid); return try arrived(d) }
+            if let b = f.text(R(430, 200, 900, 560)).first(where: { b in d.keys.contains(where: b.has) }) { try click(CGPoint(x: A(770, 0).x, y: b.mid.y)); return try arrived(d) }
             if let p = f.find(A(470, 230), A(470, 540), d.color, 10) { try click(CGPoint(x: p.x + 300, y: p.y)); return try arrived(d) }
             if !f.is(A(875, 536), 0xD6D6D6) { break }
             try scroll(-1, at: A(867, 300)); try wait(150)

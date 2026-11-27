@@ -99,7 +99,7 @@ final class HotKey {
         InstallEventHandler(GetApplicationEventTarget(), { _, _, ud in
             guard let ud else { return OSStatus(eventNotHandledErr) }
             Unmanaged<HotKey>.fromOpaque(ud).takeUnretainedValue().action()
-            return noErr
+            return OSStatus(noErr)
         }, 1, &spec, Unmanaged.passUnretained(self).toOpaque(), nil)
     }
     var enabled = false {
