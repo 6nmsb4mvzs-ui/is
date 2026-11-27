@@ -1,58 +1,29 @@
-name: Build & Release
-
+name: Build
 on:
   push:
-    tags:
-      - 'v*'
-
+  pull_request:
+  workflow_dispatch:
 jobs:
-  build:
+  macos:
     runs-on: macos-latest
-
     steps:
-    - uses: actions/checkout@v3
-
-    - name: Build Swift app
-      run: |
-        cd ${{ github.workspace }}
-        swift build -c release --quiet
-
-    - name: Create app bundle
-      run: |
-        APP_DIR="./build/Idle_Slayer_Cheat.app"
-        mkdir -p "$APP_DIR/Contents/MacOS"
-        mkdir -p "$APP_DIR/Contents/Resources"
-        cp .build/release/IdleSlayerCheat "$APP_DIR/Contents/MacOS/"
-
-        cat > "$APP_DIR/Contents/Info.plist" << 'PLIST'
-        <?xml version="1.0" encoding="UTF-8"?>
-        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-        <plist version="1.0">
-        <dict>
-            <key>CFBundleName</key>
-            <string>Idle Slayer Cheat</string>
-            <key>CFBundleIdentifier</key>
-            <string>com.idle.slayer.cheat</string>
-            <key>CFBundleVersion</key>
-            <string>${{ github.ref_name }}</string>
-            <key>CFBundleExecutable</key>
-            <string>IdleSlayerCheat</string>
-            <key>CFBundlePackageType</key>
-            <string>APPL</string>
-        </dict>
-        </plist>
-        PLIST
-
-    - name: Create zip
-      run: |
-        cd build
-        zip -r Idle_Slayer_Cheat-${{ github.ref_name }}.zip Idle_Slayer_Cheat.app
-
-    - name: Create Release
-      uses: softprops/action-gh-release@v1
-      with:
-        files: build/Idle_Slayer_Cheat-${{ github.ref_name }}.zip
-        draft: false
-        prerelease: false
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/checkout@v4
+      - name: Installer syntax
+        run: bash -n install.sh
+      - name: Full install (build, icon, local signing) without launching
+        run: bash install.sh --update --no-launch --dest "$RUNNER_TEMP/IS Mod Menu.app"
+      - name: Verify bundle
+        run: |
+          APP="$RUNNER_TEMP/IS Mod Menu.app"
+          ls -la "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          codesign -dv --verbose=2 "$APP" 2>&1 | grep -E "Identifier|Authority|Signature"
+          codesign -d -r- "$APP" 2>&1 | tail -1
+          plutil -p "$APP/Contents/Info.plist" | grep -E "Version|Identifier"
+      - name: Compiler warnings
+        run: grep -E "warning:" ~/Library/Caches/ISMod/build.log | sort -u || echo "none"
+      - name: UI snapshots
+        run: '"$RUNNER_TEMP/IS Mod Menu.app/Contents/MacOS/ISMod" --snapshot "$RUNNER_TEMP/shots" && ls -la "$RUNNER_TEMP/shots"'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-snapshots
+          path: ${{ runner.temp }}/shots
