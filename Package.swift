@@ -2,16 +2,14 @@
 import PackageDescription
 
 let package = Package(
-    name: "IdleSlayerCheat",
-    platforms: [
-        .macOS(.v13)
-    ],
-    dependencies: [],
+    name: "ISMod",
+    platforms: [.macOS(.v13)],
     targets: [
         .executableTarget(
-            name: "IdleSlayerCheat",
-            dependencies: [],
-            path: "Sources/IdleSlayerCheat"
+            name: "ISMod",
+            path: "Sources/ISMod",
+            swiftSettings: [.unsafeFlags(["-Osize"])],
+            linkerSettings: [.linkedFramework("ScreenCaptureKit"), .linkedFramework("Vision"), .linkedFramework("Carbon")]
         )
     ]
 )
