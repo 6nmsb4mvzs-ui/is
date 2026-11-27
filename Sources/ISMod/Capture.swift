@@ -117,10 +117,16 @@ final class Capture: NSObject, SCStreamOutput, SCStreamDelegate {
             try s.addStreamOutput(self, type: .screen, sampleHandlerQueue: q)
             try await s.startCapture()
             stream = s
-            lock.lock(); winID = id; size = sz; live = true; busy = false; error = nil; lock.unlock()
+            mark(true, nil, id, sz)
         } catch {
-            lock.lock(); live = false; busy = false; self.error = error.localizedDescription; lock.unlock()
+            mark(false, error.localizedDescription, id, sz)
         }
+    }
+
+    private func mark(_ ok: Bool, _ err: String?, _ id: CGWindowID, _ sz: CGSize) {
+        lock.lock(); defer { lock.unlock() }
+        live = ok; busy = false; error = err
+        if ok { winID = id; size = sz }
     }
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {

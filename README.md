@@ -4,7 +4,7 @@ A native macOS app (Swift, no Python, no browser). Press **M** while Idle Slayer
 
 ## Install
 
-**Option A: double-click.** Download this repo (**Code › Download ZIP**), unzip it, and double-click **`Install.command`**.
+**Option A: double-click.** Download this repo (**Code › Download ZIP**), unzip it, and double-click **`Install.command`** (the macOS equivalent of a `.run` file).
 If macOS says it can't verify the developer, open **System Settings › Privacy & Security** and click **Open Anyway**. On macOS 14 and older you can also right-click the file and choose **Open**.
 
 **Option B: one line in Terminal**

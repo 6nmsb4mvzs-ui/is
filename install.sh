@@ -110,12 +110,10 @@ else codesign --force --deep -s - "$APP" >/dev/null 2>&1 || true; echo "   Ad-ho
 
 # 5. Close every running version (new + old prototype)
 step "Closing running versions…"
-for id in "$BUNDLE_ID" com.idle.slayer.cheat; do
-  osascript -e "if application id \"$id\" is running then tell application id \"$id\" to quit" >/dev/null 2>&1 || true
-done
-for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -x "$EXE" >/dev/null || pgrep -x IdleSlayerCheat >/dev/null || break; sleep 0.5; done
-pkill -x "$EXE" 2>/dev/null || true; pkill -x IdleSlayerCheat 2>/dev/null || true
+pkill -x "$EXE" 2>/dev/null || true; pkill -x IdleSlayerCheat 2>/dev/null || true   # SIGTERM = graceful quit
 pkill -f "idle_slayer_cheat/is_engine" 2>/dev/null || true
+for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -x "$EXE" >/dev/null || pgrep -x IdleSlayerCheat >/dev/null || break; sleep 0.5; done
+pkill -9 -x "$EXE" 2>/dev/null || true; pkill -9 -x IdleSlayerCheat 2>/dev/null || true
 
 # 6. Install (single copy) and remove older versions + their Dock tiles
 if [ -z "$DEST" ]; then

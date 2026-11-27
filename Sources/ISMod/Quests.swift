@@ -128,8 +128,8 @@ extension Engine {
         if t.contains("portal") { return .portal }
         if t.contains("boss") { return .boss }
         if t.contains("heights") { return .heights }
-        if t.contains("coin") { return .coins }
-        if t.contains("slayer point") || t.contains("soul") { return .slayer }
+        if t.contains("coin") || t.contains("slayer point") { return .coins }   // SP come from coins earned
+        if t.contains("soul") { return .slayer }
         if let g = groups(t, #"^[^a-z0-9]*(kill|slay|defeat|destroy|beat)\s+[\d.,]+\s*[a-z]{0,2}\s+([a-z' -]+)"#) {
             var name = g[2].components(separatedBy: " in ").first!.trimmingCharacters(in: .whitespaces)
             if ["enemies", "enemy", "monsters", "monster", "mobs"].contains(name) { return .kills(nil) }

@@ -21,3 +21,9 @@ jobs:
           plutil -p "$APP/Contents/Info.plist" | grep -E "Version|Identifier"
       - name: Compiler warnings
         run: grep -E "warning:" ~/Library/Caches/ISMod/build.log | sort -u || echo "none"
+      - name: UI snapshots
+        run: '"$RUNNER_TEMP/IS Mod Menu.app/Contents/MacOS/ISMod" --snapshot "$RUNNER_TEMP/shots" && ls -la "$RUNNER_TEMP/shots"'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-snapshots
+          path: ${{ runner.temp }}/shots

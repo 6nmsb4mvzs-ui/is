@@ -7,10 +7,31 @@ enum Main {
     static func main() {
         let args = CommandLine.arguments
         if args.count > 2, args[1] == "--make-iconset" { Icon.writeIconset(args[2]); exit(0) }
+        if args.count > 2, args[1] == "--snapshot" { snapshot(args[2]); exit(0) }
         let app = NSApplication.shared
         app.delegate = delegate
         app.setActivationPolicy(.regular)
         app.run()
+    }
+}
+
+/// Renders each menu tab to PNG (used by CI to review the UI).
+private func snapshot(_ dir: String) {
+    _ = NSApplication.shared
+    UIState.shared.shown = true
+    Store.shared.on = [.farmCoins, .questTemp, .ascend, .rage]
+    Log.shared.note(.questTemp, "→ kill 120 worms (37/120)")
+    Log.shared.add("Quest target: kill 120 worms"); Log.shared.add("Silver box collected")
+    try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+    for t in 0..<3 {
+        UIState.shared.tab = t
+        let v = NSHostingView(rootView: MenuView().background(Color(white: 0.13)))
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 392, height: 580), styleMask: [.borderless], backing: .buffered, defer: false)
+        w.contentView = v
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        guard let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { continue }
+        v.cacheDisplay(in: v.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(dir)/tab\(t).png"))
     }
 }
 
@@ -24,6 +45,7 @@ final class UIState: ObservableObject {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: MenuPanel!
     private var hotkey: HotKey!
+    private var term: DispatchSourceSignal?
     private let ui = UIState.shared
 
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -35,6 +57,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in self?.frontChanged() }
         NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in self?.syncOverlap() }
         frontChanged()
+        signal(SIGTERM, SIG_IGN)   // installer quits us with SIGTERM → exit cleanly (keys released)
+        term = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        term?.setEventHandler { NSApp.terminate(nil) }
+        term?.resume()
         Perms.request()
         Engine.shared.start()
         Updater.shared.startAuto()
