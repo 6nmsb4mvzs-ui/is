@@ -44,6 +44,7 @@ open "$APP"
 check "App launches and shows the menu" waitfor 25 menu_on
 sleep 3; screencapture -x "$T/1-launch.png" 2>/dev/null
 waitfor 20 game_front || echo "(front app: $(lsappinfo info -only name "$(lsappinfo front)"))"
+press 0; sleep 1; echo "   (probe key A reached game: $(grep -c "KEY 0" "$T/game.log"))"
 press 46
 check "M hides the menu" waitfor 10 menu_off
 echo "   (game got M: $(grep -c "KEY 46" "$T/game.log"), app saw hotkey: $(grep -c "Hotkey" "$LOG"))"
