@@ -23,7 +23,8 @@ final class Engine {
     let cap = Capture()
     let log = Log.shared
     lazy var input: Input = { let i = Input(game); i.isFront = { [unowned self] in self.front.value }; return i }()
-    let menuOpen = Flag(false), front = Flag(false)
+    let menuOpen = Flag(false), front = Flag(false), tourRequest = Flag(false)
+    var touring = false
 
     var on: Set<CheatID> = []          // enabled + quest-forced, refreshed every tick
     var opt = Options()
@@ -55,6 +56,12 @@ final class Engine {
             autoreleasepool {
                 let s = Store.shared.snapshot()
                 Frame.tol = s.opt.tolerance; opt = s.opt
+                if tourRequest.value {
+                    tourRequest.value = false; releaseKeys()
+                    let d = calibrationTour(into: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop/ISMod Tour"))
+                    DispatchQueue.main.async { NSWorkspace.shared.activateFileViewerSelecting([d]) }
+                    return
+                }
                 if s.on.isEmpty || s.paused {
                     stayAwake(false); runStart = nil
                     log.set(s.paused ? "Paused" : "Idle — enable a cheat"); msleep(300); return
@@ -181,7 +188,7 @@ final class Engine {
 
     func check() throws {
         let s = Store.shared.snapshot()
-        if s.paused || s.on.isEmpty { throw Abort() }
+        if s.paused || (s.on.isEmpty && !touring) { throw Abort() }
         if let t = task, !s.on.contains(t), !forced.contains(t) { throw Abort() }
     }
 

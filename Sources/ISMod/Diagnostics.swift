@@ -30,27 +30,38 @@ enum Diagnostics {
         cap.ensure(g)
         var frame: Frame?
         for _ in 0..<80 { if cap.running, let f = cap.frame(g) { frame = f; break }; msleep(100) }
-        r += String(format: "Window %.0f,%.0f %.0f×%.0f pt · game area %.0f,%.0f %.0f×%.0f · scale %.3f\n",
-                    g.frame.minX, g.frame.minY, g.frame.width, g.frame.height, g.content.minX, g.content.minY, g.content.width, g.content.height, g.k)
+        r = header(g)
         guard let f = frame else {
             try? (r + "Capture failed: \(cap.error ?? "no frame") — check Screen Recording permission\n").write(to: dir.appendingPathComponent("report.txt"), atomically: true, encoding: .utf8)
             return dir
         }
+        _ = save(f, header: r, to: dir, png: "frame.png", txt: "report.txt")
+        return dir
+    }
+
+    static func header(_ g: Game) -> String {
+        "IS Mod Menu \(Updater.shared.current) · macOS \(ProcessInfo.processInfo.operatingSystemVersionString)\n" + String(format: "Window %.0f,%.0f %.0f×%.0f pt · game area %.0f,%.0f %.0f×%.0f · scale %.3f\n",
+            g.frame.minX, g.frame.minY, g.frame.width, g.frame.height, g.content.minX, g.content.minY, g.content.width, g.content.height, g.k)
+    }
+
+    /// Writes the frame as PNG plus a report (pixel triggers + OCR). Returns a one-line summary.
+    static func save(_ f: Frame, header: String, to dir: URL, png: String, txt: String) -> String {
         if let (img, _) = f.image(CGRect(x: 0, y: 0, width: 1280, height: 720)),
-           let d = CGImageDestinationCreateWithURL(dir.appendingPathComponent("frame.png") as CFURL, "public.png" as CFString, 1, nil) {
+           let d = CGImageDestinationCreateWithURL(dir.appendingPathComponent(png) as CFURL, "public.png" as CFString, 1, nil) {
             CGImageDestinationAddImage(d, img, nil); CGImageDestinationFinalize(d)
         }
+        var r = header, hits: [String] = []
         r += "\nPixel triggers (script coords → expected / actual):\n"
         for (name, x, y, c) in probes {
-            let a = f.rgb(A(x, y).x, A(x, y).y)
-            r += "  \(f.is(A(x, y), c) ? "✓" : "·") \(name.padding(toLength: 16, withPad: " ", startingAt: 0))" + String(format: " (%4d,%3d)  %06X / %06X\n", x, y, c, a)
+            let a = f.rgb(A(x, y).x, A(x, y).y), ok = f.is(A(x, y), c)
+            if ok { hits.append(name) }
+            r += "  \(ok ? "✓" : "·") \(name.padding(toLength: 16, withPad: " ", startingAt: 0))" + String(format: " (%4d,%3d)  %06X / %06X\n", x, y, c, a)
         }
         r += "  soulBonus region: \(f.find(A(625, 143), A(629, 214), 0xA86D0A) != nil ? "found" : "not found")\n"
         r += "\nText on screen (OCR, game coords):\n"
-        for b in f.text().sorted(by: { ($0.r.minY, $0.r.minX) < ($1.r.minY, $1.r.minX) }) {
-            r += String(format: "  %4.0f,%3.0f  %3.0f×%2.0f  %@\n", b.r.minX, b.r.minY, b.r.width, b.r.height, b.s as NSString)
-        }
-        try? r.write(to: dir.appendingPathComponent("report.txt"), atomically: true, encoding: .utf8)
-        return dir
+        let boxes = f.text().sorted(by: { ($0.r.minY, $0.r.minX) < ($1.r.minY, $1.r.minX) })
+        for b in boxes { r += String(format: "  %4.0f,%3.0f  %3.0f×%2.0f  %@\n", b.r.minX, b.r.minY, b.r.width, b.r.height, b.s as NSString) }
+        try? r.write(to: dir.appendingPathComponent(txt), atomically: true, encoding: .utf8)
+        return "\(boxes.count) text items · triggers: \(hits.isEmpty ? "none" : hits.joined(separator: ", "))"
     }
 }

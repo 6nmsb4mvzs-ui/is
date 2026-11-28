@@ -8,6 +8,16 @@ enum Main {
         let args = CommandLine.arguments
         if args.count > 2, args[1] == "--make-iconset" { Icon.writeIconset(args[2]); exit(0) }
         if args.count > 2, args[1] == "--snapshot" { snapshot(args[2]); exit(0) }
+        if args.count > 2, args[1] == "--tour" {       // calibration tour from Terminal / Remote Control (pause cheats first)
+            let e = Engine.shared; var done = false
+            DispatchQueue.global().async {
+                if e.game.locate() { e.game.activate() }
+                msleep(1000); e.front.value = true
+                print(e.calibrationTour(into: URL(fileURLWithPath: args[2])).path); done = true
+            }
+            while !done { RunLoop.main.run(until: Date().addingTimeInterval(0.1)) }
+            exit(0)
+        }
         if args.count > 2, args[1] == "--diagnose" {   // headless diagnostic snapshot (used by tests)
             var done = false
             DispatchQueue.global().async { _ = Diagnostics.run(into: URL(fileURLWithPath: args[2])); done = true }
