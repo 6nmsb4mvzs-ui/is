@@ -36,6 +36,11 @@ final class Engine {
     private var lastAction = Date.distantPast
     private var task: CheatID?
     var due: [CheatID: Date] = [:]
+    var burstUntil = Date.distantPast, burstArrows = false, burstBoost = false
+    var boosts = 0, jumps = 0, spins = 0
+    var activity: NSObjectProtocol?
+    private var runStart: Date?
+    private var nextEvents = Date()
     private var nextSlow = Date(), nextAds = Date(), lastJump = Date.distantPast, nextBoost = Date(), nextRage = Date()
     var questsOn: Bool { !on.isDisjoint(with: [.questTemp, .questNormal, .questEvent]) }
 
@@ -51,7 +56,14 @@ final class Engine {
                 let s = Store.shared.snapshot()
                 Frame.tol = s.opt.tolerance; opt = s.opt
                 if s.on.isEmpty || s.paused {
+                    stayAwake(false); runStart = nil
                     log.set(s.paused ? "Paused" : "Idle — enable a cheat"); msleep(300); return
+                }
+                stayAwake(true)
+                if runStart == nil { runStart = Date() }
+                if s.opt.stopHours > 0, Date().timeIntervalSince(runStart!) > Double(s.opt.stopHours) * 3600 {
+                    log.add("Auto-paused after \(s.opt.stopHours) h"); runStart = nil
+                    DispatchQueue.main.async { Store.shared.paused = true }; return
                 }
                 if Date().timeIntervalSince(lastLocate) > 2 {
                     lastLocate = Date()
@@ -84,7 +96,12 @@ final class Engine {
         let now = Date(), free = front.value && !menuOpen.value
         let mouse = free && f.time > lastAction   // never react to a frame captured before our own last click
         // Fast reactive checks (ported pixel triggers); clicks only when the mouse is free
-        if on.contains(.rage), f.is(A(385, 280), 0x140C1C), every("horde", 8) { try run(.rage) { try rageHorde() } }
+        let megahorde = f.is(A(385, 280), 0x140C1C)
+        if on.contains(.tempCraft), mouse, megahorde, f.find(A(625, 143), A(629, 214), 0xA86D0A) != nil, every("tempCraft", 60) { try run(.tempCraft) { try tempCraft() } }
+        if on.contains(.rage), megahorde, every("horde", 8) { try run(.rage) { try rageHorde() } }
+        if on.contains(.events), megahorde { burst(10, arrows: true, "megahorde") }
+        if on.contains(.events), now >= nextEvents { nextEvents = now + 1; eventScan(f) }
+        if on.contains(.lounge), mouse, every("lounge", 1.2) { try run(.lounge) { try loungeSpin(f) } }
         if on.contains(.rage), f.find(A(625, 143), A(629, 214), 0xA86D0A) != nil, every("soul", 1.5) { input.tap(.r) }
         if mouse {
             if on.contains(.ads), f.is(A(650, 36), 0xCA9700), every("box", 3) { log.add(String(format: "Silver box collected (frame %.0f ms old)", now.timeIntervalSince(f.time) * 1000)); f.dump("silverbox"); try click(A(644, 49)) }
@@ -108,7 +125,7 @@ final class Engine {
             let shop = TimeInterval(max(1, opt.shopMins) * 60)
             let jobs: [(CheatID, TimeInterval, () throws -> Void)] = [
                 (.minions, 600, self.minions), (.ascend, 240, self.ascend), (.gear, shop, self.gear),
-                (.upgrades, shop, self.upgrades), (.craft, 900, self.craft),
+                (.upgrades, shop, self.upgrades), (.craft, 900, self.craft), (.portals, 60, self.portalCycle),
             ]
             for (id, every, body) in jobs where on.contains(id) && now >= due[id, default: .distantPast] {
                 due[id] = now + every; try run(id, body); return
@@ -126,12 +143,18 @@ final class Engine {
         let c = on.contains(.farmCoins), s = on.contains(.farmSlayer)
         var mode: RunMode? = c && s ? .mixed : c ? .coins : s ? .slayer : nil
         if questsOn { mode = questMode ?? mode ?? .mixed }
+        let now = Date(), grind = on.contains(.grind), burst = now < burstUntil
+        if mode == nil, grind || burst { mode = .slayer }
         guard let m = mode else { return }
-        let now = Date()
-        if now >= nextBoost { input.tap(.right); nextBoost = now + 0.28 }          // dash whenever off cooldown
-        let gap: TimeInterval = m == .slayer ? 0.15 : m == .mixed ? 0.4 : 1.0       // slayer: constant shooting
+        if now >= nextBoost {                                                        // dash whenever off cooldown
+            input.tap(.right); boosts += 1
+            nextBoost = now + (burst && burstBoost ? 0.1 : grind ? 0.25 : 0.28)      // Frenzy: spam for "Boosted Boost"
+        }
+        var gap: TimeInterval = m == .slayer ? 0.15 : m == .mixed ? 0.4 : 1.0       // slayer: constant shooting
+        if grind || (burst && burstArrows) { gap = 0.12 }                            // jump + mid-air arrows nonstop
         let since = now.timeIntervalSince(lastJump)
-        if since >= gap || (m != .slayer && since >= 0.25 && coinsAbove(f)) { input.tap(.up); lastJump = now }
+        if since >= gap || (m != .slayer && since >= 0.25 && coinsAbove(f)) { input.tap(.up); jumps += 1; lastJump = now }
+        grindNote()
         if questRage, now >= nextRage { input.tap(.r); nextRage = now + 5 }
     }
 

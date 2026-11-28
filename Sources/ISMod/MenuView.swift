@@ -235,6 +235,8 @@ private struct SettingsTab: View {
                     ToggleRow(title: "Rage only with Soul Bonus", on: $store.opt.rageSoulOnly)
                     ToggleRow(title: "Never buy Vertical Magnet", on: $store.opt.skipMagnet)
                     ToggleRow(title: "Check for updates automatically", on: $store.opt.autoCheck)
+                    ToggleRow(title: "Keep Mac awake while running", on: $store.opt.keepAwake)
+                    StepRow(title: "Auto-pause after (0 = never)", value: $store.opt.stopHours, range: 0...48, step: 1, unit: " h")
                 }
 
                 Card(title: "Diagnostics", icon: "stethoscope") {
