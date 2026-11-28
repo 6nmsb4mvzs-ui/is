@@ -22,7 +22,8 @@ enum Diagnostics {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         var r = "IS Mod Menu \(Updater.shared.current) · macOS \(ProcessInfo.processInfo.operatingSystemVersionString)\n"
         let g = Game()
-        guard g.locate() else {
+        for _ in 0..<20 where !g.locate() { msleep(200) }   // the game may have just opened
+        guard g.found else {
             try? (r + "Idle Slayer window not found (is it open, windowed and on this desktop?)\n").write(to: dir.appendingPathComponent("report.txt"), atomically: true, encoding: .utf8)
             return dir
         }

@@ -12,7 +12,8 @@ extension Engine {
             try? (["Calibration tour"] + lines).joined(separator: "\n").write(to: dir.appendingPathComponent("tour.txt"), atomically: true, encoding: .utf8)
             log.add("Calibration tour: \(n) screens saved to \(dir.path)")
         }
-        guard game.locate() else { lines.append("Idle Slayer window not found"); return dir }
+        for _ in 0..<20 where !game.locate() { msleep(200) }
+        guard game.found else { lines.append("Idle Slayer window not found"); return dir }
         cap.ensure(game)
         for _ in 0..<60 where !cap.running { msleep(100) }
         lines.append(Diagnostics.header(game))
