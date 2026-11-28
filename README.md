@@ -78,7 +78,8 @@ install.sh           build → icon → sign → install → clean old versions 
 VERSION              version + release notes read by the in-app updater
 Sources/ISMod/
   App.swift          app lifecycle, floating panel, M hotkey wiring
-  MenuView.swift     SwiftUI menu (Cheats · Log · Settings)
+  MenuView.swift     SwiftUI menu in Idle Slayer style (Cheats · Log · Settings)
+  PixelFont.swift    embedded Silkscreen pixel font (OFL, see THIRD_PARTY_NOTICES.md)
   Engine.swift       worker thread, scheduler, runner, safety guards
   Game.swift         window finding, coordinate mapping, keyboard/mouse
   Capture.swift      ScreenCaptureKit stream, pixel search, Vision OCR

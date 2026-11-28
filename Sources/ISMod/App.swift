@@ -34,15 +34,19 @@ enum Main {
 /// Renders each menu tab to PNG (used by CI to review the UI).
 private func snapshot(_ dir: String) {
     _ = NSApplication.shared
+    PixelFont.register()
     UIState.shared.shown = true
     Store.shared.on = [.farmCoins, .questTemp, .ascend, .rage]
     Log.shared.note(.questTemp, "→ kill 120 worms (37/120)")
     Log.shared.add("Quest target: kill 120 worms"); Log.shared.add("Silver box collected")
     try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+    if let t = Icon.image(256).tiffRepresentation, let png = NSBitmapImageRep(data: t)?.representation(using: .png, properties: [:]) {
+        try? png.write(to: URL(fileURLWithPath: "\(dir)/icon.png"))
+    }
     for t in 0..<3 {
         UIState.shared.tab = t
-        let v = NSHostingView(rootView: MenuView().background(Color(white: 0.13)))
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 392, height: 580), styleMask: [.borderless], backing: .buffered, defer: false)
+        let v = NSHostingView(rootView: MenuView())
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
         w.contentView = v
         RunLoop.main.run(until: Date().addingTimeInterval(0.5))
         guard let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { continue }
@@ -66,6 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let ui = UIState.shared
 
     func applicationDidFinishLaunching(_ n: Notification) {
+        PixelFont.register()
         NSApp.applicationIconImage = Icon.image(512)
         buildMenuBar()
         panel = MenuPanel()
@@ -143,7 +148,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 final class MenuPanel: NSPanel {
     convenience init() {
-        self.init(contentRect: NSRect(x: 0, y: 0, width: 392, height: 580), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        self.init(contentRect: NSRect(x: 0, y: 0, width: 400, height: 600), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         isFloatingPanel = true
         level = .floating
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -153,6 +158,7 @@ final class MenuPanel: NSPanel {
         hidesOnDeactivate = false
         contentView = FirstMouseHost(rootView: MenuView())
         setFrameAutosaveName("ISModPanel")
+        setContentSize(NSSize(width: 400, height: 600))   // saved frames from older versions had another size
     }
     override var canBecomeKey: Bool { false }   // keyboard keeps going to the game
 

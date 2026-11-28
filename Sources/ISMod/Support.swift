@@ -178,12 +178,23 @@ enum Perms {
 // MARK: Icon (drawn in code; install.sh renders it into AppIcon.icns)
 
 enum Icon {
+    /// Game-style tile: copper double frame with rivets, night sky, gold emblem.
     static func image(_ s: CGFloat) -> NSImage {
-        NSImage(size: NSSize(width: s, height: s), flipped: false) { r in
-            let path = NSBezierPath(roundedRect: r.insetBy(dx: s * 0.1, dy: s * 0.1), xRadius: s * 0.2, yRadius: s * 0.2)
-            NSGradient(colors: [NSColor(red: 0.45, green: 0.2, blue: 1, alpha: 1), NSColor(red: 1, green: 0.27, blue: 0.5, alpha: 1)])?.draw(in: path, angle: -55)
-            let cfg = NSImage.SymbolConfiguration(pointSize: s * 0.42, weight: .heavy).applying(.init(paletteColors: [.white]))
-            if let sym = NSImage(systemSymbolName: "bolt.shield.fill", accessibilityDescription: nil)?.withSymbolConfiguration(cfg) {
+        func c(_ h: UInt32) -> NSColor { NSColor(srgbRed: CGFloat(h >> 16 & 255) / 255, green: CGFloat(h >> 8 & 255) / 255, blue: CGFloat(h & 255) / 255, alpha: 1) }
+        return NSImage(size: NSSize(width: s, height: s), flipped: false) { r in
+            let box = r.insetBy(dx: s * 0.1, dy: s * 0.1), u = (s * 0.04).rounded()
+            c(0x140C1C).setFill(); box.insetBy(dx: -max(1, u / 3), dy: -max(1, u / 3)).fill()
+            c(0xD4A174).setFill(); box.fill()
+            c(0x985F33).setFill(); box.insetBy(dx: u, dy: u).fill()
+            let inner = box.insetBy(dx: 2 * u, dy: 2 * u)
+            NSGradient(colors: [c(0x16163A), c(0x060519)])?.draw(in: inner, angle: 90)
+            for (x, y) in [(box.minX, box.minY), (box.maxX - 3 * u, box.minY), (box.minX, box.maxY - 3 * u), (box.maxX - 3 * u, box.maxY - 3 * u)] {
+                c(0x713538).setFill(); NSRect(x: x, y: y, width: 3 * u, height: 3 * u).fill()
+                c(0xAB8373).setFill(); NSRect(x: x + u, y: y + u, width: u, height: u).fill()
+            }
+            for (name, size, color) in [("shield.fill", 0.38, c(0xF8C850)), ("bolt.fill", 0.2, c(0x140C1C))] {   // gold shield, dark bolt
+                let cfg = NSImage.SymbolConfiguration(pointSize: s * size, weight: .heavy).applying(.init(paletteColors: [color]))
+                guard let sym = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(cfg) else { continue }
                 let sz = sym.size
                 sym.draw(in: NSRect(x: (s - sz.width) / 2, y: (s - sz.height) / 2, width: sz.width, height: sz.height))
             }
