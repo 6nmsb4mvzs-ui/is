@@ -335,9 +335,9 @@ struct PixelButton: ButtonStyle {
     var height: CGFloat = 24
     var width: CGFloat? = nil
     func makeBody(configuration c: Configuration) -> some View {
-        Body(c: c, tone: tone, height: height, width: width)
+        Face(c: c, tone: tone, height: height, width: width)
     }
-    private struct Body: View {
+    private struct Face: View {
         let c: ButtonStyleConfiguration, tone: Tone, height: CGFloat, width: CGFloat?
         @Environment(\.isEnabled) private var enabled
         @State private var hover = false
