@@ -5,14 +5,15 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; T="${RUNNER_TEMP:-/tmp}/upd"; APP="$T/IS Mod Menu.app"
 rm -rf "$T"; mkdir -p "$T/src"; cp -R "$ROOT/." "$T/src/"; echo "0.0.1" > "$T/src/VERSION"
 bash "$T/src/install.sh" --update --no-launch --dest "$APP" | tail -2
-WANT="$(curl -fsSL "https://raw.githubusercontent.com/6nmsb4mvzs-ui/is/main/VERSION?t=$(date +%s)" | head -1 | tr -d '[:space:]')"
+# GitHub API (not the raw-file CDN, which can serve a stale VERSION for minutes after a push)
+WANT="$(curl -fsSL ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/6nmsb4mvzs-ui/is/contents/VERSION?ref=main" | head -1 | tr -d '[:space:]')"
 ver() { /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist" 2>/dev/null; }
 echo "installed $(ver), GitHub main has $WANT"
 pkill -x ISMod 2>/dev/null; sleep 1
 open "$APP" --args --update
 OK=0
 for _ in $(seq 1 180); do
-  if [ "$(ver)" = "$WANT" ] && pgrep -x ISMod >/dev/null; then OK=1; break; fi
+  V="$(ver)"; if [ -n "$V" ] && [ "$V" != "0.0.1" ] && pgrep -x ISMod >/dev/null; then [ "$V" = "$WANT" ] && OK=1; break; fi
   sleep 2
 done
 sleep 3
