@@ -15,6 +15,9 @@ if [ -n "${CI:-}" ]; then   # CI machines only: pre-grant the two permissions a 
     done
   done
   defaults write com.ismod.menu on -array farmCoins ads questNormal
+  # macOS 15+: pre-approve the periodic "bypass the private window picker" prompt (what users click Allow on)
+  AP="$HOME/Library/Group Containers/group.com.apple.replayd/ScreenCaptureApprovals.plist"
+  for k in "$APP/Contents/MacOS/ISMod" com.ismod.menu; do defaults write "$AP" "$k" -date "3024-01-01 00:00:00 +0000" 2>/dev/null || echo "(approval preset skipped)"; done
 fi
 
 PASS=0; FAIL=0
@@ -22,6 +25,7 @@ has() { grep -q "$2" "$1" 2>/dev/null; }
 menus() { "$T/probe" menu; }
 menu_on() { [ "$(menus)" -ge 1 ]; }
 menu_off() { [ "$(menus)" -eq 0 ]; }
+game_front() { lsappinfo info -only name "$(lsappinfo front)" 2>/dev/null | grep -q "Idle Slayer"; }
 waitfor() { local s=$1 i; shift; for ((i = 0; i < s * 2; i++)); do "$@" && return 0; sleep 0.5; done; return 1; }
 check() { local n=$1; shift; if "$@"; then echo "✅ $n"; PASS=$((PASS + 1)); else echo "❌ $n"; FAIL=$((FAIL + 1)); fi; }
 click_ok() {   # the click that collected the silver box must land on A(644,49) = (643,18)
@@ -34,6 +38,7 @@ waitfor 15 has "$T/game.log" READY; head -1 "$T/game.log"
 open "$APP"
 check "App launches and shows the menu" waitfor 25 menu_on
 sleep 3; screencapture -x "$T/1-launch.png" 2>/dev/null
+waitfor 20 game_front || echo "(front app: $(lsappinfo info -only name "$(lsappinfo front)"))"
 "$T/probe" key 46
 check "M hides the menu" waitfor 10 menu_off
 check "Engine finds the game window" waitfor 30 has "$LOG" "Game window found"
@@ -44,6 +49,7 @@ check "Click lands on the exact game pixel (±4px)" click_ok
 check "Popup button read by OCR and clicked" waitfor 45 has "$T/game.log" ADCLICK
 check "Quest list read by OCR → picks the coins quest" waitfor 120 has "$LOG" "Quest target: collect 5m coins"
 sleep 12   # several more engine cycles on a now-static screen
+waitfor 10 game_front
 check "No stale frames: silver box handled exactly once" eval '[ "$(grep -c "Silver box collected" "$LOG")" -eq 1 ]'
 check "No stale frames: popup handled exactly once" eval '[ "$(grep -c "Ads:" "$LOG")" -eq 1 ]'
 screencapture -x "$T/2-running.png" 2>/dev/null

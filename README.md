@@ -20,6 +20,7 @@ The installer:
 - quits and removes the old "Idle Slayer Cheat" prototype, including its Dock icon
 
 On first launch, allow **Accessibility** (to send keys and clicks) and **Screen Recording** (to see the game). Then click **Relaunch app** in Settings.
+On macOS 15 and newer, macOS also asks now and then whether IS Mod Menu may "bypass the system private window picker". Click **Allow**; that is the same Screen Recording permission.
 
 ## Game setup
 - Windowed, 16:9 (1280×720 is the reference size; other 16:9 sizes are scaled)
