@@ -45,6 +45,7 @@ final class UIState: ObservableObject {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: MenuPanel!
     private var hotkey: HotKey!
+    private var keyTap: KeyTap!
     private var term: DispatchSourceSignal?
     private let ui = UIState.shared
 
@@ -53,7 +54,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.applicationIconImage = Icon.image(512)
         buildMenuBar()
         panel = MenuPanel()
-        hotkey = HotKey { [weak self] in Log.shared.add("Hotkey M"); self?.toggle() }
+        hotkey = HotKey { [weak self] in self?.toggle() }
+        keyTap = KeyTap { [weak self] in self?.toggle() }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in self?.frontChanged() }
         NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in self?.syncOverlap() }
         frontChanged()
@@ -64,7 +66,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Perms.request()
         Engine.shared.start()
         Updater.shared.startAuto()
-        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.syncOverlap() }  // game may appear/move later
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in   // game may appear/move; permission may arrive
+            guard let self else { return }
+            self.syncOverlap()
+            if !self.keyTap.running, Perms.accessibility, self.keyTap.start() { Log.shared.add("M key ready"); self.frontChanged() }
+        }
         show()
     }
 
@@ -75,7 +81,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let app = NSWorkspace.shared.frontmostApplication
         let game = app?.localizedName?.localizedCaseInsensitiveContains("idle slayer") == true
         Engine.shared.front.value = game
-        hotkey.enabled = game || app?.processIdentifier == getpid()
+        let arm = game || app?.processIdentifier == getpid()
+        keyTap.armed = arm
+        hotkey.enabled = arm && !keyTap.running   // Carbon fallback only until Accessibility is granted
     }
 
     func toggle() { ui.shown ? hide() : show() }

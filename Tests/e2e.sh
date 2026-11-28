@@ -44,10 +44,11 @@ open "$APP"
 check "App launches and shows the menu" waitfor 25 menu_on
 sleep 3; screencapture -x "$T/1-launch.png" 2>/dev/null
 waitfor 20 game_front || echo "(front app: $(lsappinfo info -only name "$(lsappinfo front)"))"
+waitfor 15 has "$LOG" "M key ready"
 press 0; sleep 1; echo "   (probe key A reached game: $(grep -c "KEY 0" "$T/game.log"))"
 press 46
 check "M hides the menu" waitfor 10 menu_off
-echo "   (game got M: $(grep -c "KEY 46" "$T/game.log"), app saw hotkey: $(grep -c "Hotkey" "$LOG"))"
+echo "   (game got M: $(grep -c "KEY 46" "$T/game.log"))"
 check "Engine finds the game window" waitfor 30 has "$LOG" "Game window found"
 check "Runner dashes (→ reaches the game)" waitfor 40 has "$T/game.log" "KEY 124"
 check "Runner jumps for airborne coins (↑)" waitfor 20 has "$T/game.log" "KEY 126"
