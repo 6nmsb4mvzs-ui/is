@@ -10,7 +10,7 @@ let out = FileHandle(forWritingAtPath: {
 func emit(_ s: String) { out.write((s + "\n").data(using: .utf8)!) }
 
 final class Scene: NSView {
-    var box = true, popup = true
+    var box = true, popup = true, chips = 5
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for e: NSEvent?) -> Bool { true }
@@ -34,6 +34,11 @@ final class Scene: NSView {
         text("Kill 120 Worms", 830, 195, 20); text("37/120", 830, 225, 16, color: .lightGray)
         text("Collect 5M Coins", 830, 285, 20); text("1.2M/5M", 830, 315, 16, color: .lightGray)
         text("Complete 3 Bonus Stages", 830, 375, 20); text("1/3", 830, 405, 16, color: .lightGray)
+        text("HORDE!", 560, 66, 40, bold: true)                           // event banner
+        fill(NSRect(x: 40, y: 500, width: 320, height: 190), 0x2B2B2B)    // Slayer Lounge machine
+        text("Slayer Machine", 60, 512, 22, bold: true); text("Chips: \(chips)", 60, 548, 18)
+        if chips > 0 { fill(NSRect(x: 60, y: 610, width: 130, height: 50), 0x00A800); text("Spin", 96, 620, 24, bold: true) }
+        else { text("No chips left", 60, 620, 18, color: .lightGray) }
         if popup {                                                        // AFK-money style popup
             fill(NSRect(x: 440, y: 250, width: 360, height: 220), 0x2B2B2B)
             text("Offline earnings", 520, 275, 22, bold: true)
@@ -47,6 +52,7 @@ final class Scene: NSView {
         emit("CLICK \(Int(p.x)) \(Int(p.y))")
         if box, NSRect(x: 620, y: 0, width: 60, height: 40).contains(p) { box = false; emit("SILVERBOX"); needsDisplay = true }
         if popup, NSRect(x: 500, y: 390, width: 240, height: 56).contains(p) { popup = false; emit("ADCLICK"); needsDisplay = true }
+        if chips > 0, NSRect(x: 60, y: 610, width: 130, height: 50).contains(p) { chips -= 1; emit("SPIN"); emit("CHIPS \(chips)"); needsDisplay = true }
     }
     override func keyDown(with e: NSEvent) { emit("KEY \(e.keyCode)") }
 }

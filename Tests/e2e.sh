@@ -19,7 +19,7 @@ if [ -n "${CI:-}" ]; then   # CI machines only: pre-grant the two permissions a 
       done
     done
   done
-  defaults write com.ismod.menu on -array farmCoins ads questNormal
+  defaults write com.ismod.menu on -array farmCoins ads questNormal events lounge
   defaults write com.ismod.menu debugDir "$T"
   # macOS 15+: pre-approve the periodic "bypass the private window picker" prompt (what users click Allow on)
   AP="$HOME/Library/Group Containers/group.com.apple.replayd/ScreenCaptureApprovals.plist"
@@ -62,6 +62,8 @@ check "Silver box detected and clicked" waitfor 45 has "$T/game.log" SILVERBOX
 check "Click lands on the exact game pixel (±4px)" click_ok
 check "Popup button read by OCR and clicked" waitfor 45 has "$T/game.log" ADCLICK
 check "Quest list read by OCR → picks the coins quest" waitfor 120 has "$LOG" "Quest target: collect 5m coins"
+check "Event Reactor reads the HORDE banner" waitfor 30 has "$LOG" "Event: horde"
+check "Lounge Auto-Spin spins until chips run out" waitfor 90 has "$T/game.log" "CHIPS 0"
 sleep 12   # several more engine cycles on a now-static screen
 waitfor 10 game_front
 check "No stale frames: silver box handled exactly once" eval '[ "$(grep -c "Silver box collected" "$LOG")" -eq 1 ]'

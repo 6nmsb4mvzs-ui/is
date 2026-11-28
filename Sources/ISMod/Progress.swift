@@ -135,6 +135,7 @@ extension Engine {
 
     func upgrades() throws {
         try openShop(.upgrades)
+        if try tapText(["buy all"], in: R(808, 140, 1275, 700), avoid: ["$", "€", "£"]) { log.add("Upgrades: Buy All Available"); try wait(400) }
         try scrollTop(A(1254, 172), probe: A(1254, 167))
         var y = 170, n = 0
         while n < 150 {
