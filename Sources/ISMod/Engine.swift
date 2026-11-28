@@ -35,7 +35,7 @@ final class Engine {
     private var last: [String: Date] = [:]
     private var task: CheatID?
     var due: [CheatID: Date] = [:]
-    private var nextSlow = Date(), nextAds = Date(), nextJump = Date(), nextBoost = Date(), nextRage = Date()
+    private var nextSlow = Date(), nextAds = Date(), lastJump = Date.distantPast, nextBoost = Date(), nextRage = Date()
     var questsOn: Bool { !on.isDisjoint(with: [.questTemp, .questNormal, .questEvent]) }
 
     func start() {
@@ -128,7 +128,8 @@ final class Engine {
         let now = Date()
         if now >= nextBoost { input.tap(.right); nextBoost = now + 0.28 }          // dash whenever off cooldown
         let gap: TimeInterval = m == .slayer ? 0.15 : m == .mixed ? 0.4 : 1.0       // slayer: constant shooting
-        if now >= nextJump || (m != .slayer && coinsAbove(f)) { input.tap(.up); nextJump = now + max(gap, 0.15) }
+        let since = now.timeIntervalSince(lastJump)
+        if since >= gap || (m != .slayer && since >= 0.25 && coinsAbove(f)) { input.tap(.up); lastJump = now }
         if questRage, now >= nextRage { input.tap(.r); nextRage = now + 5 }
     }
 

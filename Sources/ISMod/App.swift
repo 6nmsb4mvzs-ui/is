@@ -64,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Perms.request()
         Engine.shared.start()
         Updater.shared.startAuto()
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.syncOverlap() }  // game may appear/move later
         show()
     }
 

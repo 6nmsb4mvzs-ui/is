@@ -88,8 +88,18 @@ final class Log: ObservableObject {
         file?.write((line + "\n").data(using: .utf8)!)
         DispatchQueue.main.async { self.lines.append(line); if self.lines.count > 300 { self.lines.removeFirst(self.lines.count - 300) } }
     }
-    func set(_ s: String) { DispatchQueue.main.async { if self.status != s { self.status = s } } }
+    private var lastStatus = ""
+    func set(_ s: String) {
+        guard s != lastStatus else { return }
+        lastStatus = s; add("Status: \(s)")
+        DispatchQueue.main.async { self.status = s }
+    }
     func note(_ c: CheatID, _ s: String?) { DispatchQueue.main.async { if self.notes[c] != s { self.notes[c] = s } } }
-    func game(_ f: Bool) { DispatchQueue.main.async { if self.gameFound != f { self.gameFound = f } } }
+    private var lastGame: Bool?
+    func game(_ f: Bool) {
+        guard f != lastGame else { return }
+        lastGame = f; add(f ? "Game window found" : "Game window not found")
+        DispatchQueue.main.async { self.gameFound = f }
+    }
     func clear() { lines.removeAll() }
 }
