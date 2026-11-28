@@ -53,6 +53,8 @@ How it behaves:
 ## Updates
 Settings › Updates checks this repo's `VERSION` file. If a newer version exists, an **Update** button appears. It downloads the source, rebuilds it, replaces the app, quits the old copy and opens the new one.
 
+You can also update from Terminal: `open -a "IS Mod Menu" --args --update`.
+
 **Publishing an update:** push your changes, then raise the first line of `VERSION`. Any lines after it are shown in the app as release notes.
 
 ## Files
@@ -70,7 +72,8 @@ Sources/ISMod/
   Progress.swift     ascend, minions, equipment, upgrades, crafting, ads, rage
   Minigames.swift    chest hunt, bonus stages, boss, ascending heights
   Store.swift        cheat list, settings, log
-  Support.swift      updater, hotkey, permissions, icon
+  Support.swift      updater, M key, permissions, icon
+Tests/               macOS end-to-end test (stand-in game window) + self-update test, run by CI
 ```
 Logs: `~/Library/Logs/ISMod.log` (or the Log tab). Builds happen on your Mac, and the repo contains no keys or secrets.
 
