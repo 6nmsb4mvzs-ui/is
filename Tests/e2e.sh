@@ -42,9 +42,10 @@ check "Runner jumps for airborne coins (↑)" waitfor 20 has "$T/game.log" "KEY 
 check "Silver box detected and clicked" waitfor 45 has "$T/game.log" SILVERBOX
 check "Click lands on the exact game pixel (±4px)" click_ok
 check "Popup button read by OCR and clicked" waitfor 45 has "$T/game.log" ADCLICK
+check "Quest list read by OCR → picks the coins quest" waitfor 120 has "$LOG" "Quest target: collect 5m coins"
+sleep 12   # several more engine cycles on a now-static screen
 check "No stale frames: silver box handled exactly once" eval '[ "$(grep -c "Silver box collected" "$LOG")" -eq 1 ]'
 check "No stale frames: popup handled exactly once" eval '[ "$(grep -c "Ads:" "$LOG")" -eq 1 ]'
-check "Quest list read by OCR → picks the coins quest" waitfor 120 has "$LOG" "Quest target: collect 5m coins"
 screencapture -x "$T/2-running.png" 2>/dev/null
 "$T/probe" key 46
 check "M shows the menu again" waitfor 10 menu_on
