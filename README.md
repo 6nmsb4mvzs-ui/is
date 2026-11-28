@@ -43,6 +43,13 @@ On macOS 15 and newer, macOS also asks now and then whether IS Mod Menu may "byp
 | | Auto Ads | Collects silver boxes and clicks AFK-money, x2 and free bonus popups |
 | Minigames | Auto Rage | Rages on Megahorde and Soul Bonus |
 | | Chest Hunt / Bonus Stage / Boss Fight / Ascending Heights | Solvers ported from the Windows script |
+| Grinds | Achievement Grinder | Boosts on cooldown and fires mid-air arrows nonstop, with session counters (boost achievements up to 10,000 "Superluminal", Bow Pro, enemies slain, random-box triggers) |
+| | Event Reactor | Reads event banners: Horde/Megahorde → nonstop arrows, Frenzy → boost spam (for "Boosted Boost"), coin events → jumps |
+| | Portal Cycle | Travels to the next dimension whenever the portal is ready ("Wraith": 100 portal passes; materials from every dimension) |
+| | Lounge Auto-Spin | With the Slayer Machine or Roulette open, keeps pressing Spin until the chips run out |
+| | Megahorde Crafts | On a Megahorde with Soul Bonus, crafts Rage Pill and Soul Bonus before raging |
+
+For long grinds (the play-time achievements need 2, 7 and 14 days), Settings has **Keep Mac awake while running** (on by default; it also stops macOS from throttling the app in the background) and **Auto-pause after N hours**.
 
 How it behaves:
 - Tasks that only press keys keep running while the menu is open or the game is in the background.
@@ -78,3 +85,5 @@ Tests/               macOS end-to-end test (stand-in game window) + self-update 
 Logs: `~/Library/Logs/ISMod.log` (or the Log tab). Builds happen on your Mac, and the repo contains no keys or secrets.
 
 Based on [Idle_Slayer_Script](https://github.com/Devil4ngle/Idle_Slayer_Script) by Devil4ngle and Djahnz, which supplied the pixel coordinates and minigame timings. For personal use only.
+
+Grind and minigame research: [Idle Slayer Wiki – Minigames](https://idleslayer.fandom.com/wiki/Minigames), [100% Achievement Guide](https://gameplay.tips/guides/11825-idle-slayer.html), [LevelWinner guide](https://www.levelwinner.com/idle-slayer-guide-tips-tricks-strategies/), YouTube: [Bonus Stage 3 Guide](https://www.youtube.com/watch?v=yWkSzOFxa0c), [Grapple Run guide](https://www.youtube.com/watch?v=nzeDylg_aOI), [F2P Slayer Lounge Guide](https://www.youtube.com/watch?v=oRrivHGDtR4).
