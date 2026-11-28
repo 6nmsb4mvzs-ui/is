@@ -6,6 +6,8 @@ on:
 jobs:
   macos:
     runs-on: macos-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Installer syntax
@@ -38,3 +40,25 @@ jobs:
         with:
           name: ui-snapshots
           path: ${{ runner.temp }}/shots
+      - name: Package prebuilt app (main only, after all tests pass)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          APP="$RUNNER_TEMP/IS Mod Menu.app"
+          pkill -x ISMod || true
+          codesign --force --deep -s - "$APP"
+          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/IS-Mod-Menu-macOS.zip"
+          V="$(head -1 VERSION | tr -d '[:space:]')"; echo "VERSION=$V" >> "$GITHUB_ENV"
+          { tail -n +2 VERSION; echo
+            echo "**Prebuilt (Apple Silicon):** download IS-Mod-Menu-macOS.zip, unzip, move *IS Mod Menu.app* to Applications, then right-click › Open (or System Settings › Privacy & Security › Open Anyway)."
+            echo
+            echo "**From source (recommended; permissions survive updates):** download *Source code (zip)*, unzip, double-click *Install.command*."
+          } > "$RUNNER_TEMP/notes.md"
+      - name: Publish release
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: IS Mod Menu ${{ env.VERSION }}
+          body_path: ${{ runner.temp }}/notes.md
+          files: ${{ runner.temp }}/IS-Mod-Menu-macOS.zip
+          make_latest: true

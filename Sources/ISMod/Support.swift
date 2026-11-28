@@ -14,6 +14,15 @@ final class Updater: ObservableObject {
     var available: Bool { latest.map { Updater.newer($0, current) } ?? false }
     private var timer: Timer?
 
+    /// Where updates go. A downloaded app opened in place runs from a read-only "translocated" copy,
+    /// so then install into Applications instead.
+    static var installPath: String {
+        let p = Bundle.main.bundlePath
+        guard p.contains("/AppTranslocation/") else { return p }
+        return FileManager.default.isWritableFile(atPath: "/Applications") ? "/Applications/IS Mod Menu.app"
+            : FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications/IS Mod Menu.app").path
+    }
+
     static func newer(_ a: String, _ b: String) -> Bool {
         let x = a.split(separator: ".").map { Int($0.prefix { $0.isNumber }) ?? 0 }, y = b.split(separator: ".").map { Int($0.prefix { $0.isNumber }) ?? 0 }
         for i in 0..<max(x.count, y.count) { let l = i < x.count ? x[i] : 0, r = i < y.count ? y[i] : 0; if l != r { return l > r } }
@@ -65,7 +74,7 @@ final class Updater: ObservableObject {
                 let p = Process()
                 p.executableURL = URL(fileURLWithPath: "/bin/bash")
                 p.arguments = ["-c", "set -m; /bin/bash \"$0\" --update --dest \"$1\" >\"$2\" 2>&1 & disown",
-                               dir.appendingPathComponent("install.sh").path, Bundle.main.bundlePath, logURL.path]
+                               dir.appendingPathComponent("install.sh").path, Updater.installPath, logURL.path]
                 try p.run()
                 self.follow(logURL)
             } catch {
