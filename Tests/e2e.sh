@@ -5,11 +5,16 @@ set -uo pipefail
 APP="$1"; HERE="$(cd "$(dirname "$0")" && pwd)"; T="${RUNNER_TEMP:-/tmp}/e2e"; LOG="$HOME/Library/Logs/ISMod.log"
 mkdir -p "$T"; rm -f "$LOG" "$T"/*.log "$T"/*.png
 swiftc -O "$HERE/FakeGame.swift" -o "$T/Idle Slayer" && swiftc -O "$HERE/probe.swift" -o "$T/probe" || exit 1
+# Key presses come from a background app bundle so macOS attributes them to it (not to the CI shell)
+mkdir -p "$T/Probe.app/Contents/MacOS"; cp "$T/probe" "$T/Probe.app/Contents/MacOS/probe"
+printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.ismod.probe</string><key>CFBundleExecutable</key><string>probe</string><key>LSBackgroundOnly</key><true/></dict></plist>' > "$T/Probe.app/Contents/Info.plist"
+codesign --force -s - "$T/Probe.app" 2>/dev/null
+press() { open -W -g "$T/Probe.app" --args key "$1"; }
 
 if [ -n "${CI:-}" ]; then   # CI machines only: pre-grant the two permissions a user grants by hand
   for db in "/Library/Application Support/com.apple.TCC/TCC.db" "$HOME/Library/Application Support/com.apple.TCC/TCC.db"; do
     for s in kTCCServiceAccessibility kTCCServiceScreenCapture kTCCServicePostEvent; do
-      for c in "com.ismod.menu:0" "$T/probe:1"; do
+      for c in "com.ismod.menu:0" "com.ismod.probe:0"; do
         sudo sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('$s','${c%:*}',${c##*:},2,4,1,0);" 2>/dev/null || echo "(TCC insert skipped: $s in $db)"
       done
     done
@@ -39,7 +44,7 @@ open "$APP"
 check "App launches and shows the menu" waitfor 25 menu_on
 sleep 3; screencapture -x "$T/1-launch.png" 2>/dev/null
 waitfor 20 game_front || echo "(front app: $(lsappinfo info -only name "$(lsappinfo front)"))"
-"$T/probe" key 46
+press 46
 check "M hides the menu" waitfor 10 menu_off
 echo "   (game got M: $(grep -c "KEY 46" "$T/game.log"), app saw hotkey: $(grep -c "Hotkey" "$LOG"))"
 check "Engine finds the game window" waitfor 30 has "$LOG" "Game window found"
@@ -54,7 +59,7 @@ waitfor 10 game_front
 check "No stale frames: silver box handled exactly once" eval '[ "$(grep -c "Silver box collected" "$LOG")" -eq 1 ]'
 check "No stale frames: popup handled exactly once" eval '[ "$(grep -c "Ads:" "$LOG")" -eq 1 ]'
 screencapture -x "$T/2-running.png" 2>/dev/null
-"$T/probe" key 46
+press 46
 check "M shows the menu again" waitfor 10 menu_on
 sleep 1; screencapture -x "$T/3-menu.png" 2>/dev/null
 
