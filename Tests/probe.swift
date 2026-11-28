@@ -5,6 +5,7 @@ import Foundation
 
 let a = CommandLine.arguments
 if a.count > 2, a[1] == "key", let code = CGKeyCode(a[2]) {
+    print("probe can post events: \(CGPreflightPostEventAccess())")
     let src = CGEventSource(stateID: .hidSystemState)
     CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: true)?.post(tap: .cghidEventTap)
     usleep(40_000)

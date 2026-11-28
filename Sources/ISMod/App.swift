@@ -53,7 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.applicationIconImage = Icon.image(512)
         buildMenuBar()
         panel = MenuPanel()
-        hotkey = HotKey { [weak self] in self?.toggle() }
+        hotkey = HotKey { [weak self] in Log.shared.add("Hotkey M"); self?.toggle() }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in self?.frontChanged() }
         NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in self?.syncOverlap() }
         frontChanged()

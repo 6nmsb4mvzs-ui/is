@@ -105,7 +105,10 @@ final class HotKey {
     var enabled = false {
         didSet {
             guard enabled != oldValue else { return }
-            if enabled { RegisterEventHotKey(UInt32(kVK_ANSI_M), 0, EventHotKeyID(signature: 0x4953_4D44, id: 1), GetApplicationEventTarget(), 0, &ref) }
+            if enabled {
+                let st = RegisterEventHotKey(UInt32(kVK_ANSI_M), 0, EventHotKeyID(signature: 0x4953_4D44, id: 1), GetApplicationEventTarget(), 0, &ref)
+                if st != noErr { Log.shared.add("Hotkey M could not be registered (\(st))") }
+            }
             else if let r = ref { UnregisterEventHotKey(r); ref = nil }
         }
     }
