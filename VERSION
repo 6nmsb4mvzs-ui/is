@@ -1,2 +1,2 @@
-3.0.2
-New: Settings › Diagnostics saves a snapshot of what the engine sees, for calibrating against the real game.
+3.0.3
+Fixes capture on mixed Retina + regular monitor setups. New: Settings › Diagnostics snapshot for calibrating against the real game.
