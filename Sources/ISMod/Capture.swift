@@ -1,7 +1,6 @@
 import AppKit
 import ScreenCaptureKit
 import CoreMedia
-import VideoToolbox
 import Vision
 
 struct TextBox {
@@ -57,12 +56,23 @@ final class Frame {
     }
 
     /// On-device OCR (Vision) of a reference-space region.
+    /// The crop is copied out first, so no reference to the capture buffer outlives this call
+    /// (held buffers would starve ScreenCaptureKit's pool and freeze capture).
     func text(_ r: CGRect = CGRect(x: 0, y: 0, width: 1280, height: 720), fast: Bool = false) -> [TextBox] {
-        var full: CGImage?
-        VTCreateCGImageFromCVPixelBuffer(pb, options: nil, imageOut: &full)
+        autoreleasepool { ocr(r, fast) }
+    }
+
+    private func ocr(_ r: CGRect, _ fast: Bool) -> [TextBox] {
         let (x0, y0) = px(r.minX, r.minY), (x1, y1) = px(r.maxX, r.maxY)
         let crop = CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0).intersection(CGRect(x: 0, y: 0, width: w, height: h))
-        guard !crop.isEmpty, let img = full?.cropping(to: crop) else { return [] }
+        let cw = Int(crop.width), ch = Int(crop.height), cx = Int(crop.minX), cy = Int(crop.minY)
+        guard cw > 4, ch > 4 else { return [] }
+        var data = Data(count: cw * ch * 4)
+        data.withUnsafeMutableBytes { d in for row in 0..<ch { memcpy(d.baseAddress! + row * cw * 4, base + (cy + row) * bpr + cx * 4, cw * 4) } }
+        guard let prov = CGDataProvider(data: data as CFData),
+              let img = CGImage(width: cw, height: ch, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: cw * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue),
+                                provider: prov, decode: nil, shouldInterpolate: false, intent: .defaultIntent) else { return [] }
         let req = VNRecognizeTextRequest()
         req.recognitionLevel = fast ? .fast : .accurate
         req.usesLanguageCorrection = false
@@ -111,7 +121,7 @@ final class Capture: NSObject, SCStreamOutput, SCStreamDelegate {
             cfg.pixelFormat = kCVPixelFormatType_32BGRA
             cfg.colorSpaceName = CGColorSpace.sRGB
             cfg.showsCursor = false
-            cfg.queueDepth = 4
+            cfg.queueDepth = 6
             if #available(macOS 14.0, *) { cfg.ignoreShadowsSingleWindow = true }
             let s = SCStream(filter: SCContentFilter(desktopIndependentWindow: win), configuration: cfg, delegate: self)
             try s.addStreamOutput(self, type: .screen, sampleHandlerQueue: q)
