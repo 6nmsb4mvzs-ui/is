@@ -119,7 +119,7 @@ pkill -9 -x "$EXE" 2>/dev/null || true; pkill -9 -x IdleSlayerCheat 2>/dev/null 
 if [ -z "$DEST" ]; then
   if [ -w /Applications ]; then DEST="/Applications/$APP_NAME.app"; else mkdir -p "$HOME/Applications"; DEST="$HOME/Applications/$APP_NAME.app"; fi
 fi
-step "Installing to $DEST…"
+step "Installing to ${DEST}…"
 rm -rf "$DEST"; ditto "$APP" "$DEST" || die "Couldn't write to $DEST"
 "$LSR" -u "$APP" >/dev/null 2>&1 || true; rm -rf "$STAGE"
 "$LSR" -f "$DEST" >/dev/null 2>&1 || true
