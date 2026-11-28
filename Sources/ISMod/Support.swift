@@ -25,7 +25,8 @@ final class Updater: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { _ in if Store.shared.opt.autoCheck { self.check() } }
     }
 
-    func check() {
+    /// `then` runs on main after a successful check (used by `--update`).
+    func check(then: (() -> Void)? = nil) {
         guard !busy else { return }
         status = "Checking…"
         var req = URLRequest(url: URL(string: "https://raw.githubusercontent.com/\(Updater.repo)/main/VERSION?t=\(Int(Date().timeIntervalSince1970))")!)
@@ -37,6 +38,7 @@ final class Updater: ObservableObject {
                 self.latest = lines.first?.trimmingCharacters(in: .whitespaces)
                 self.notes = lines.dropFirst().joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
                 self.status = self.available ? "Version \(self.latest!) is available" : "Up to date"
+                then?()
             }
         }.resume()
     }

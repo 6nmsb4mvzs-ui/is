@@ -66,6 +66,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Perms.request()
         Engine.shared.start()
         Updater.shared.startAuto()
+        if CommandLine.arguments.contains("--update") {   // open -a "IS Mod Menu" --args --update
+            Updater.shared.check { if Updater.shared.available { Log.shared.add("Updating to \(Updater.shared.latest ?? "?")"); Updater.shared.update() } }
+        }
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in   // game may appear/move; permission may arrive
             guard let self else { return }
             self.syncOverlap()

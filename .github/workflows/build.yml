@@ -25,6 +25,8 @@ jobs:
         run: sw_vers; csrutil status || true; system_profiler SPDisplaysDataType | grep -E "Resolution|Retina|UI Looks" || true
       - name: End-to-end test (stand-in game window)
         run: bash Tests/e2e.sh "$RUNNER_TEMP/IS Mod Menu.app"
+      - name: Updater test (old build updates itself from GitHub)
+        run: bash Tests/update.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

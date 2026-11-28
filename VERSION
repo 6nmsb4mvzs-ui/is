@@ -1,2 +1,2 @@
-3.0.0
-Brand-new native engine: M-key mod menu, OCR-driven quests, auto-updates.
+3.0.1
+M key now works while the game is in front (macOS 15+/26), sharper frame handling, end-to-end tested on macOS.
