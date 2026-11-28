@@ -25,7 +25,8 @@ final class Updater: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { _ in if Store.shared.opt.autoCheck { self.check() } }
     }
 
-    func check() {
+    /// `then` runs on main after a successful check (used by `--update`).
+    func check(then: (() -> Void)? = nil) {
         guard !busy else { return }
         status = "Checking…"
         var req = URLRequest(url: URL(string: "https://raw.githubusercontent.com/\(Updater.repo)/main/VERSION?t=\(Int(Date().timeIntervalSince1970))")!)
@@ -37,6 +38,7 @@ final class Updater: ObservableObject {
                 self.latest = lines.first?.trimmingCharacters(in: .whitespaces)
                 self.notes = lines.dropFirst().joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
                 self.status = self.available ? "Version \(self.latest!) is available" : "Up to date"
+                then?()
             }
         }.resume()
     }
@@ -105,9 +107,50 @@ final class HotKey {
     var enabled = false {
         didSet {
             guard enabled != oldValue else { return }
-            if enabled { RegisterEventHotKey(UInt32(kVK_ANSI_M), 0, EventHotKeyID(signature: 0x4953_4D44, id: 1), GetApplicationEventTarget(), 0, &ref) }
+            if enabled {
+                let st = RegisterEventHotKey(UInt32(kVK_ANSI_M), 0, EventHotKeyID(signature: 0x4953_4D44, id: 1), GetApplicationEventTarget(), 0, &ref)
+                if st != noErr { Log.shared.add("Hotkey M could not be registered (\(st))") }
+            }
             else if let r = ref { UnregisterEventHotKey(r); ref = nil }
         }
+    }
+}
+
+/// Primary "M" trigger: a keyboard event tap (needs Accessibility). Unlike Carbon hotkeys it also
+/// fires while the game, not this app, is in front (macOS 15+/26 swallow plain-key hotkeys then).
+final class KeyTap {
+    private var tap: CFMachPort?
+    private var swallowUp = false
+    private let action: () -> Void
+    var armed = false
+    var running: Bool { tap != nil }
+    init(_ action: @escaping () -> Void) { self.action = action }
+
+    @discardableResult func start() -> Bool {
+        if tap != nil { return true }
+        let mask = CGEventMask(1 << CGEventType.keyDown.rawValue | 1 << CGEventType.keyUp.rawValue)
+        guard let t = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap, eventsOfInterest: mask, callback: { _, type, e, ud in
+            guard let ud else { return Unmanaged.passUnretained(e) }
+            let me = Unmanaged<KeyTap>.fromOpaque(ud).takeUnretainedValue()
+            return me.handle(type, e)
+        }, userInfo: Unmanaged.passUnretained(self).toOpaque()) else { return false }
+        tap = t
+        CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, t, 0), .commonModes)
+        CGEvent.tapEnable(tap: t, enable: true)
+        return true
+    }
+
+    private func handle(_ type: CGEventType, _ e: CGEvent) -> Unmanaged<CGEvent>? {
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            if let t = tap { CGEvent.tapEnable(tap: t, enable: true) }
+            return Unmanaged.passUnretained(e)
+        }
+        guard e.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_ANSI_M) else { return Unmanaged.passUnretained(e) }
+        if type == .keyUp, swallowUp { swallowUp = false; return nil }
+        guard type == .keyDown, armed, e.flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift]).isEmpty else { return Unmanaged.passUnretained(e) }
+        swallowUp = true
+        if e.getIntegerValueField(.keyboardEventAutorepeat) == 0 { DispatchQueue.main.async(execute: action) }
+        return nil
     }
 }
 

@@ -33,9 +33,10 @@ final class Engine {
     var questIdle = false
     var explore: Explore?
     private var last: [String: Date] = [:]
+    private var lastAction = Date.distantPast
     private var task: CheatID?
     var due: [CheatID: Date] = [:]
-    private var nextSlow = Date(), nextAds = Date(), nextJump = Date(), nextBoost = Date(), nextRage = Date()
+    private var nextSlow = Date(), nextAds = Date(), lastJump = Date.distantPast, nextBoost = Date(), nextRage = Date()
     var questsOn: Bool { !on.isDisjoint(with: [.questTemp, .questNormal, .questEvent]) }
 
     func start() {
@@ -80,12 +81,13 @@ final class Engine {
     }
 
     private func tick(_ f: Frame) throws {
-        let now = Date(), mouse = front.value && !menuOpen.value
+        let now = Date(), free = front.value && !menuOpen.value
+        let mouse = free && f.time > lastAction   // never react to a frame captured before our own last click
         // Fast reactive checks (ported pixel triggers); clicks only when the mouse is free
         if on.contains(.rage), f.is(A(385, 280), 0x140C1C), every("horde", 8) { try run(.rage) { try rageHorde() } }
         if on.contains(.rage), f.find(A(625, 143), A(629, 214), 0xA86D0A) != nil, every("soul", 1.5) { input.tap(.r) }
         if mouse {
-            if on.contains(.ads), f.is(A(650, 36), 0xCA9700), every("box", 3) { log.add("Silver box collected"); try click(A(644, 49)) }
+            if on.contains(.ads), f.is(A(650, 36), 0xCA9700), every("box", 3) { log.add(String(format: "Silver box collected (frame %.0f ms old)", now.timeIntervalSince(f.time) * 1000)); f.dump("silverbox"); try click(A(644, 49)) }
             if questsOn, f.is(A(1130, 610), 0xCBCB4C), every("claim", 90) { try run(nil) { try claimQuests() } }
             if on.contains(.minions), f.is(A(99, 113), 0xFFFF7A), every("minionPing", 180) { due[.minions] = .distantPast }
             if on.contains(.chest), f.is(A(187, 296), 0xFFBB31), f.is(A(187, 303), 0xF68F37), every("chest", 15) { try run(.chest) { try chestHunt() } }
@@ -102,7 +104,7 @@ final class Engine {
         if on.contains(.ads), mouse, now >= nextAds { nextAds = now + 6; try run(.ads) { try adsScan(f) } }
 
         // One due UI task per tick, only while the mouse is free
-        if mouse {
+        if free {
             let shop = TimeInterval(max(1, opt.shopMins) * 60)
             let jobs: [(CheatID, TimeInterval, () throws -> Void)] = [
                 (.minions, 600, self.minions), (.ascend, 240, self.ascend), (.gear, shop, self.gear),
@@ -128,7 +130,8 @@ final class Engine {
         let now = Date()
         if now >= nextBoost { input.tap(.right); nextBoost = now + 0.28 }          // dash whenever off cooldown
         let gap: TimeInterval = m == .slayer ? 0.15 : m == .mixed ? 0.4 : 1.0       // slayer: constant shooting
-        if now >= nextJump || (m != .slayer && coinsAbove(f)) { input.tap(.up); nextJump = now + max(gap, 0.15) }
+        let since = now.timeIntervalSince(lastJump)
+        if since >= gap || (m != .slayer && since >= 0.25 && coinsAbove(f)) { input.tap(.up); lastJump = now }
         if questRage, now >= nextRage { input.tap(.r); nextRage = now + 5 }
     }
 
@@ -171,8 +174,8 @@ final class Engine {
 
     /// Blocks while the menu covers the game or another app is in front.
     func mouseReady() throws { while menuOpen.value || !front.value { try check(); msleep(60) } }
-    func click(_ p: CGPoint, _ n: Int = 1) throws { try mouseReady(); input.click(p, times: n) }
-    func scroll(_ lines: Int32, at p: CGPoint) throws { try mouseReady(); input.scroll(lines, at: p) }
+    func click(_ p: CGPoint, _ n: Int = 1) throws { try mouseReady(); input.click(p, times: n); lastAction = Date() }
+    func scroll(_ lines: Int32, at p: CGPoint) throws { try mouseReady(); input.scroll(lines, at: p); lastAction = Date() }
 
     func fresh() throws -> Frame {
         try check()

@@ -157,7 +157,7 @@ extension Engine {
             questMode = nil; forced = []; questRage = false; explore = nil
             log.add("Quests: none open (\(all.count) read)"); return
         }
-        log.note(q.cat, "→ \(q.label)" + (q.have != nil ? " (\(Int(q.have!))/\(Int(q.need ?? 0)))" : ""))
+        log.note(q.cat, "→ \(q.label)" + (q.have.map { " (\(short($0))/\(short(q.need ?? 0)))" } ?? ""))
         log.add("Quest target: \(q.text)")
         questRage = q.kind == .rage
         switch q.kind {
@@ -241,6 +241,14 @@ extension Engine {
         try wait(9000)
         return true
     }
+}
+
+/// 1200000 → "1.2M"
+func short(_ v: Double) -> String {
+    let u: [(Double, String)] = [(1e15, "Qa"), (1e12, "T"), (1e9, "B"), (1e6, "M"), (1e3, "K")]
+    guard let (d, s) = u.first(where: { v >= $0.0 }) else { return String(Int(v)) }
+    let x = v / d
+    return (x >= 100 || x == x.rounded() ? String(Int(x)) : String(format: "%.1f", x)) + s
 }
 
 struct Explore { let enemy: String; var have: Double; var since: Date; var tried: Set<String> }

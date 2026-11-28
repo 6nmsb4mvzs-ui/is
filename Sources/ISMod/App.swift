@@ -45,6 +45,7 @@ final class UIState: ObservableObject {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: MenuPanel!
     private var hotkey: HotKey!
+    private var keyTap: KeyTap!
     private var term: DispatchSourceSignal?
     private let ui = UIState.shared
 
@@ -54,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         buildMenuBar()
         panel = MenuPanel()
         hotkey = HotKey { [weak self] in self?.toggle() }
+        keyTap = KeyTap { [weak self] in self?.toggle() }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in self?.frontChanged() }
         NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in self?.syncOverlap() }
         frontChanged()
@@ -64,6 +66,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Perms.request()
         Engine.shared.start()
         Updater.shared.startAuto()
+        if CommandLine.arguments.contains("--update") {   // open -a "IS Mod Menu" --args --update
+            Updater.shared.check { if Updater.shared.available { Log.shared.add("Updating to \(Updater.shared.latest ?? "?")"); Updater.shared.update() } }
+        }
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in   // game may appear/move; permission may arrive
+            guard let self else { return }
+            self.syncOverlap()
+            if !self.keyTap.running, Perms.accessibility, self.keyTap.start() { Log.shared.add("M key ready"); self.frontChanged() }
+        }
         show()
     }
 
@@ -74,7 +84,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let app = NSWorkspace.shared.frontmostApplication
         let game = app?.localizedName?.localizedCaseInsensitiveContains("idle slayer") == true
         Engine.shared.front.value = game
-        hotkey.enabled = game || app?.processIdentifier == getpid()
+        let arm = game || app?.processIdentifier == getpid()
+        keyTap.armed = arm
+        hotkey.enabled = arm && !keyTap.running   // Carbon fallback only until Accessibility is granted
     }
 
     func toggle() { ui.shown ? hide() : show() }
@@ -88,14 +100,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func hide() {
         withAnimation(.easeIn(duration: 0.16)) { ui.shown = false }
-        Engine.shared.menuOpen.value = false
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { [weak self] in if self?.ui.shown == false { self?.panel.orderOut(nil) } }
+        // Clicks stay paused until the panel is really gone (a click during the fade would hit the menu)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { [weak self] in
+            guard let self, !self.ui.shown else { return }
+            self.panel.orderOut(nil); self.syncOverlap()
+        }
     }
 
     /// Mouse-driven tasks pause only while the menu actually covers the game.
     private func syncOverlap() {
         let g = Engine.shared.game
-        guard ui.shown else { Engine.shared.menuOpen.value = false; return }
+        guard panel.isVisible else { Engine.shared.menuOpen.value = false; return }
         guard g.found, let h = NSScreen.screens.first?.frame.height else { Engine.shared.menuOpen.value = true; return }
         let game = NSRect(x: g.frame.minX, y: h - g.frame.maxY, width: g.frame.width, height: g.frame.height)
         Engine.shared.menuOpen.value = panel.frame.intersects(game)
