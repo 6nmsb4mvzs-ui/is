@@ -57,6 +57,13 @@ How it behaves:
 - Quest cheats may switch dimensions. Farm cheats never do.
 - For "kill X" quests it learns which dimension each enemy lives in by watching quest progress, and remembers it. Settings has a button to reset what it learned.
 
+## Calibration
+Settings › Diagnostics:
+- **Save snapshot** saves what the engine sees on the current screen: a picture, every pixel check (expected vs actual colour) and all readable text.
+- **Calibration tour** hides the menu, opens every screen the cheats use (shop tabs, quests, ascension, minions, crafting, portal list), and saves a snapshot of each to `Desktop/ISMod Tour`. It takes about a minute; don't touch the mouse. It only opens and closes screens: it never buys, crafts, ascends or claims.
+
+From Terminal, with cheats paused: `open -n -g -W "/Applications/IS Mod Menu.app" --args --tour ~/Desktop/ISMod\ Tour`
+
 ## Updates
 Settings › Updates checks this repo's `VERSION` file. If a newer version exists, an **Update** button appears. It downloads the source, rebuilds it, replaces the app, quits the old copy and opens the new one.
 

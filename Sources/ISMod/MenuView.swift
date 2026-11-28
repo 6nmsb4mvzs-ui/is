@@ -254,6 +254,14 @@ private struct SettingsTab: View {
                             }
                         }.buttonStyle(Ghost())
                     }
+                    HStack {
+                        Text("Tour: opens every screen the cheats use and snapshots each (~1 min, hands off the mouse).")
+                            .font(.system(size: 10.5)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        Button("Calibration tour") {
+                            diag = "Touring…"; Main.delegate.hide(); Engine.shared.tourRequest.value = true
+                        }.buttonStyle(Ghost())
+                    }
                 }
 
                 Card(title: "Game setup", icon: "gamecontroller.fill") {

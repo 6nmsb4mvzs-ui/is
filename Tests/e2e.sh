@@ -46,6 +46,11 @@ REP="$(ls -d "$T"/diag/*/ 2>/dev/null | head -1)report.txt"
 check "Diagnostic snapshot: pixel triggers checked" has "$REP" "✓ silverBox"
 check "Diagnostic snapshot: on-screen text read" has "$REP" "collect x2"
 cp "$REP" "$T/diag-report.txt" 2>/dev/null; cp "$(dirname "$REP")/frame.png" "$T/diag-frame.png" 2>/dev/null
+open -n -g -W "$APP" --args --tour "$T/tour"
+TD="$(ls -d "$T"/tour/*/ 2>/dev/null | head -1)"
+tour_ok() { [ "$(ls "$TD"*.png 2>/dev/null | wc -l)" -ge 15 ] && has "${TD}tour.txt" "shop-quests"; }
+check "Calibration tour snapshots every screen" tour_ok
+cp "${TD}tour.txt" "$T/tour.txt" 2>/dev/null; cp "$TD"*shop-quests.png "$T/tour-shop-quests.png" 2>/dev/null
 open "$APP"
 check "App launches and shows the menu" waitfor 25 menu_on
 sleep 3; screencapture -x "$T/1-launch.png" 2>/dev/null
