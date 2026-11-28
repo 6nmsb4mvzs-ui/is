@@ -41,6 +41,11 @@ click_ok() {   # the click that collected the silver box must land on A(644,49) 
 
 "$T/Idle Slayer" "$T/game.log" & GAME=$!
 waitfor 15 has "$T/game.log" READY; head -1 "$T/game.log"
+open -n -W "$APP" --args --diagnose "$T/diag"
+REP="$(ls -d "$T"/diag/*/ 2>/dev/null | head -1)report.txt"
+check "Diagnostic snapshot: pixel triggers checked" has "$REP" "✓ silverBox"
+check "Diagnostic snapshot: on-screen text read" has "$REP" "collect x2"
+cp "$REP" "$T/diag-report.txt" 2>/dev/null; cp "$(dirname "$REP")/frame.png" "$T/diag-frame.png" 2>/dev/null
 open "$APP"
 check "App launches and shows the menu" waitfor 25 menu_on
 sleep 3; screencapture -x "$T/1-launch.png" 2>/dev/null

@@ -1,2 +1,2 @@
-3.0.1
-M key now works while the game is in front (macOS 15+/26), sharper frame handling, end-to-end tested on macOS.
+3.0.2
+New: Settings › Diagnostics saves a snapshot of what the engine sees, for calibrating against the real game.
