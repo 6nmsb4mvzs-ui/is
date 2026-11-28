@@ -135,8 +135,8 @@ final class Capture: NSObject, SCStreamOutput, SCStreamDelegate {
             let sc = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
             guard let win = sc.windows.first(where: { $0.windowID == id }) else { throw NSError(domain: "ISMod", code: 1, userInfo: [NSLocalizedDescriptionKey: "Game window not capturable"]) }
             let cfg = SCStreamConfiguration()
-            let s = Capture.scale(for: win.frame)   // native resolution of the screen the game is on
-            cfg.width = Int(win.frame.width * s); cfg.height = Int(win.frame.height * s)
+            let ppp = Capture.scale(for: win.frame)   // native resolution of the screen the game is on
+            cfg.width = Int(win.frame.width * ppp); cfg.height = Int(win.frame.height * ppp)
             cfg.scalesToFit = true                   // content always fills the buffer, so mapping stays exact
             cfg.minimumFrameInterval = CMTime(value: 1, timescale: 30)
             cfg.pixelFormat = kCVPixelFormatType_32BGRA
