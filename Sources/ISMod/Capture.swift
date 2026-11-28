@@ -102,7 +102,13 @@ final class Frame {
 
 /// Continuous ScreenCaptureKit stream of the game window (GPU-backed, ~30 fps, sRGB).
 final class Capture: NSObject, SCStreamOutput, SCStreamDelegate {
-    static var scale: CGFloat = 2
+    /// Pixels per point of the display showing `r` (1 on regular monitors, 2 on Retina).
+    static func scale(for r: CGRect) -> CGFloat {
+        var ids = [CGDirectDisplayID](repeating: 0, count: 4), n: UInt32 = 0
+        CGGetDisplaysWithRect(r, 4, &ids, &n)
+        guard n > 0, let m = CGDisplayCopyDisplayMode(ids[0]), m.width > 0 else { return 2 }
+        return max(1, CGFloat(m.pixelWidth) / CGFloat(m.width))
+    }
     private let q = DispatchQueue(label: "ismod.capture", qos: .userInteractive)
     private let lock = NSLock()
     private var stream: SCStream?
@@ -129,7 +135,9 @@ final class Capture: NSObject, SCStreamOutput, SCStreamDelegate {
             let sc = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
             guard let win = sc.windows.first(where: { $0.windowID == id }) else { throw NSError(domain: "ISMod", code: 1, userInfo: [NSLocalizedDescriptionKey: "Game window not capturable"]) }
             let cfg = SCStreamConfiguration()
-            cfg.width = Int(win.frame.width * Capture.scale); cfg.height = Int(win.frame.height * Capture.scale)
+            let s = Capture.scale(for: win.frame)   // native resolution of the screen the game is on
+            cfg.width = Int(win.frame.width * s); cfg.height = Int(win.frame.height * s)
+            cfg.scalesToFit = true                   // content always fills the buffer, so mapping stays exact
             cfg.minimumFrameInterval = CMTime(value: 1, timescale: 30)
             cfg.pixelFormat = kCVPixelFormatType_32BGRA
             cfg.colorSpaceName = CGColorSpace.sRGB

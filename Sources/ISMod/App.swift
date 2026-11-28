@@ -56,7 +56,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let ui = UIState.shared
 
     func applicationDidFinishLaunching(_ n: Notification) {
-        Capture.scale = NSScreen.screens.map(\.backingScaleFactor).max() ?? 2
         NSApp.applicationIconImage = Icon.image(512)
         buildMenuBar()
         panel = MenuPanel()
