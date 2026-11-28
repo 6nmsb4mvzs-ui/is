@@ -87,7 +87,7 @@ final class Engine {
         if on.contains(.rage), f.is(A(385, 280), 0x140C1C), every("horde", 8) { try run(.rage) { try rageHorde() } }
         if on.contains(.rage), f.find(A(625, 143), A(629, 214), 0xA86D0A) != nil, every("soul", 1.5) { input.tap(.r) }
         if mouse {
-            if on.contains(.ads), f.is(A(650, 36), 0xCA9700), every("box", 3) { log.add(String(format: "Silver box collected (frame %.0f ms old)", now.timeIntervalSince(f.time) * 1000)); try click(A(644, 49)) }
+            if on.contains(.ads), f.is(A(650, 36), 0xCA9700), every("box", 3) { log.add(String(format: "Silver box collected (frame %.0f ms old)", now.timeIntervalSince(f.time) * 1000)); f.dump("silverbox"); try click(A(644, 49)) }
             if questsOn, f.is(A(1130, 610), 0xCBCB4C), every("claim", 90) { try run(nil) { try claimQuests() } }
             if on.contains(.minions), f.is(A(99, 113), 0xFFFF7A), every("minionPing", 180) { due[.minions] = .distantPast }
             if on.contains(.chest), f.is(A(187, 296), 0xFFBB31), f.is(A(187, 303), 0xF68F37), every("chest", 15) { try run(.chest) { try chestHunt() } }

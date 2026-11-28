@@ -20,6 +20,7 @@ if [ -n "${CI:-}" ]; then   # CI machines only: pre-grant the two permissions a 
     done
   done
   defaults write com.ismod.menu on -array farmCoins ads questNormal
+  defaults write com.ismod.menu debugDir "$T"
   # macOS 15+: pre-approve the periodic "bypass the private window picker" prompt (what users click Allow on)
   AP="$HOME/Library/Group Containers/group.com.apple.replayd/ScreenCaptureApprovals.plist"
   for k in "$APP/Contents/MacOS/ISMod" com.ismod.menu; do defaults write "$AP" "$k" -date "3024-01-01 00:00:00 +0000" 2>/dev/null || echo "(approval preset skipped)"; done
