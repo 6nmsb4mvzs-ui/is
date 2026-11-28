@@ -8,6 +8,12 @@ enum Main {
         let args = CommandLine.arguments
         if args.count > 2, args[1] == "--make-iconset" { Icon.writeIconset(args[2]); exit(0) }
         if args.count > 2, args[1] == "--snapshot" { snapshot(args[2]); exit(0) }
+        if args.count > 2, args[1] == "--diagnose" {   // headless diagnostic snapshot (used by tests)
+            var done = false
+            DispatchQueue.global().async { _ = Diagnostics.run(into: URL(fileURLWithPath: args[2])); done = true }
+            while !done { RunLoop.main.run(until: Date().addingTimeInterval(0.1)) }
+            exit(0)
+        }
         let app = NSApplication.shared
         app.delegate = delegate
         app.setActivationPolicy(.regular)
@@ -50,7 +56,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let ui = UIState.shared
 
     func applicationDidFinishLaunching(_ n: Notification) {
-        Capture.scale = NSScreen.screens.map(\.backingScaleFactor).max() ?? 2
         NSApp.applicationIconImage = Icon.image(512)
         buildMenuBar()
         panel = MenuPanel()

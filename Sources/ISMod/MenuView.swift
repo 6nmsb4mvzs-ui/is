@@ -191,6 +191,7 @@ private struct SettingsTab: View {
     @ObservedObject private var store = Store.shared
     @ObservedObject private var up = Updater.shared
     @State private var tick = false
+    @State private var diag = ""
     private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -234,6 +235,23 @@ private struct SettingsTab: View {
                     ToggleRow(title: "Rage only with Soul Bonus", on: $store.opt.rageSoulOnly)
                     ToggleRow(title: "Never buy Vertical Magnet", on: $store.opt.skipMagnet)
                     ToggleRow(title: "Check for updates automatically", on: $store.opt.autoCheck)
+                }
+
+                Card(title: "Diagnostics", icon: "stethoscope") {
+                    Text("Open the game screen to check, then save a snapshot of what the engine sees (pixels, colours, text). Send the folder to get coordinates calibrated.")
+                        .font(.system(size: 10.5)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Text(diag).font(.system(size: 10.5)).foregroundColor(.secondary).lineLimit(1)
+                        Spacer()
+                        Button("Save snapshot") {
+                            diag = "Capturing…"
+                            DispatchQueue.global().async {
+                                let base = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop/ISMod Diagnostics")
+                                let dir = Diagnostics.run(into: base)
+                                DispatchQueue.main.async { diag = "Saved to Desktop › ISMod Diagnostics"; NSWorkspace.shared.activateFileViewerSelecting([dir]) }
+                            }
+                        }.buttonStyle(Ghost())
+                    }
                 }
 
                 Card(title: "Game setup", icon: "gamecontroller.fill") {
