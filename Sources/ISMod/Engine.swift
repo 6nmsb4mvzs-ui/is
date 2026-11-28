@@ -101,7 +101,7 @@ final class Engine {
         if on.contains(.rage), megahorde, every("horde", 8) { try run(.rage) { try rageHorde() } }
         if on.contains(.events), megahorde { burst(10, arrows: true, "megahorde") }
         if on.contains(.events), now >= nextEvents { nextEvents = now + 1; eventScan(f) }
-        if on.contains(.lounge), mouse, every("lounge", 1.2) { try run(.lounge) { try loungeSpin(f) } }
+        if on.contains(.lounge), mouse, every("lounge", 2) { try run(.lounge) { try loungeSpin(f) } }
         if on.contains(.rage), f.find(A(625, 143), A(629, 214), 0xA86D0A) != nil, every("soul", 1.5) { input.tap(.r) }
         if mouse {
             if on.contains(.ads), f.is(A(650, 36), 0xCA9700), every("box", 3) { log.add(String(format: "Silver box collected (frame %.0f ms old)", now.timeIntervalSince(f.time) * 1000)); f.dump("silverbox"); try click(A(644, 49)) }

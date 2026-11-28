@@ -20,7 +20,7 @@ extension Engine {
     // MARK: Lounge Auto-Spin
 
     func loungeSpin(_ f: Frame) throws {
-        let boxes = f.text(fast: true), all = boxes.map(\.s).joined(separator: " ")
+        let boxes = f.text(), all = boxes.map(\.s).joined(separator: " ")   // accurate OCR: fast mode misses button labels
         guard ["slayer machine", "roulette", "chips", "lounge"].contains(where: all.contains) else { log.note(.lounge, "Open the Slayer Machine or Roulette"); return }
         if ["not enough", "no chips", "0 chips"].contains(where: all.contains) { log.note(.lounge, "Out of chips · \(spins) spins"); return }
         guard let b = boxes.first(where: { b in ["spin", "play", "roll"].contains(where: b.has) && b.s.count <= 12
