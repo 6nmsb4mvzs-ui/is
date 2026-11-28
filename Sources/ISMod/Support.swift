@@ -192,8 +192,9 @@ enum Icon {
                 c(0x713538).setFill(); NSRect(x: x, y: y, width: 3 * u, height: 3 * u).fill()
                 c(0xAB8373).setFill(); NSRect(x: x + u, y: y + u, width: u, height: u).fill()
             }
-            let cfg = NSImage.SymbolConfiguration(pointSize: s * 0.36, weight: .heavy).applying(.init(paletteColors: [c(0xF8C850)]))
-            if let sym = NSImage(systemSymbolName: "bolt.shield.fill", accessibilityDescription: nil)?.withSymbolConfiguration(cfg) {
+            for (name, size, color) in [("shield.fill", 0.38, c(0xF8C850)), ("bolt.fill", 0.2, c(0x140C1C))] {   // gold shield, dark bolt
+                let cfg = NSImage.SymbolConfiguration(pointSize: s * size, weight: .heavy).applying(.init(paletteColors: [color]))
+                guard let sym = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(cfg) else { continue }
                 let sz = sym.size
                 sym.draw(in: NSRect(x: (s - sz.width) / 2, y: (s - sz.height) / 2, width: sz.width, height: sz.height))
             }

@@ -215,7 +215,7 @@ private struct SettingsTab: View {
                     StepRow(title: "Ascend at SP gain", value: $store.opt.ascendPct, range: 5...300, step: 5, unit: "%")
                     StepRow(title: "Shop runs every", value: $store.opt.shopMins, range: 1...60, step: 1, unit: "m")
                     StepRow(title: "Color tolerance", value: $store.opt.tolerance, range: 0...40, step: 2, unit: "")
-                    StepRow(title: "Auto-pause after (0 = never)", value: $store.opt.stopHours, range: 0...48, step: 1, unit: "h")
+                    StepRow(title: "Auto-pause after", value: $store.opt.stopHours, range: 0...48, step: 1, unit: "h")
                     ToggleRow(title: "Keep Mac awake while running", on: $store.opt.keepAwake)
                     ToggleRow(title: "Idle through bonus stages", on: $store.opt.skipBonus)
                     ToggleRow(title: "Perfect chest hunt strategy", on: $store.opt.perfectChest)
@@ -446,7 +446,7 @@ private struct StepRow: View {
             Text(title).font(.system(size: 12)).foregroundColor(P.text)
             Spacer()
             Button { value = max(range.lowerBound, value - step) } label: { Text("-") }.buttonStyle(PixelButton(tone: .slate, height: 20, width: 22))
-            Text("\(value)\(unit)").font(.px(8)).foregroundColor(P.gold).frame(minWidth: 40)
+            Text(value == 0 && unit == "h" ? "NEVER" : "\(value)\(unit)").font(.px(8)).foregroundColor(P.gold).frame(minWidth: 44)
             Button { value = min(range.upperBound, value + step) } label: { Text("+") }.buttonStyle(PixelButton(tone: .slate, height: 20, width: 22))
         }
     }
